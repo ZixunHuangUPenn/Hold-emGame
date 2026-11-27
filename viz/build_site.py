@@ -41,7 +41,7 @@ def main():
     files = {"index.html": (head + loader + sep + tail).encode("utf-8"), "web.js": web,
              "worker.js": worker, "py.zip": data, ".nojekyll": b"",
              # GTO trainer: plain static files, no Python engine needed
-             "gto.html": read("viz", "static", "gto.html"), "gto.js": read("viz", "static", "gto.js"),
+             "gto.html": read("viz", "static", "gto.html"), "gto.js": read("viz", "static", "gto.js"), "i18n.js": read("viz", "static", "i18n.js"),
              "hu_equity.json": read("precompute", "hu_equity.json")}
     for name, content in files.items():
         with open(os.path.join(SITE, name), "wb") as f:

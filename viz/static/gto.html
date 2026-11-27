@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>No Limit · GTO 学习</title>
 <link rel="icon" type="image/svg+xml" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Crect x="6" y="6" width="52" height="52" rx="8" fill="%2310141a"/%3E%3Crect x="12" y="12" width="12" height="12" fill="%23e0603f"/%3E%3Crect x="26" y="12" width="12" height="12" fill="%23e0603f"/%3E%3Crect x="40" y="12" width="12" height="12" fill="%232fbf71"/%3E%3Crect x="12" y="26" width="12" height="12" fill="%23e0603f"/%3E%3Crect x="26" y="26" width="12" height="12" fill="%232fbf71"/%3E%3Crect x="40" y="26" width="12" height="12" fill="%232c4f80"/%3E%3Crect x="12" y="40" width="12" height="12" fill="%232fbf71"/%3E%3Crect x="26" y="40" width="12" height="12" fill="%232c4f80"/%3E%3Crect x="40" y="40" width="12" height="12" fill="%232c4f80"/%3E%3C/svg%3E'>
 <style>
@@ -95,31 +95,44 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
 .kpi b{font-size:18px;font-variant-numeric:tabular-nums}
 .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 
-@media (max-width:1100px){ .cols{grid-template-columns:1fr} .sgrids{grid-template-columns:1fr} }
-@media (max-width:700px){ .view{padding:10px} .kpi{grid-template-columns:repeat(2,1fr)} #views button{padding:14px 8px} }
+@media (max-width:1100px){ .cols{grid-template-columns:1fr} .sgrids{grid-template-columns:1fr}
+  /* the chart / question / solver comes first, settings after it */
+  .cols > .card2:nth-child(2){order:-1} }
+@media (max-width:700px){ .view{padding:10px} .kpi{grid-template-columns:repeat(2,1fr)}
+  #top{gap:8px;padding:0 10px max(0px,env(safe-area-inset-top));flex-wrap:nowrap}
+  #brand{font-size:12px;letter-spacing:.1em}
+  #views{gap:0;min-width:0}
+  #views button{padding:16px 7px 14px;font-size:12.5px;white-space:nowrap}
+  #top .btn{padding:6px 8px;flex:none}
+  .backtxt{display:none}
+  .abtn{min-width:0;flex:1}
+  #d-btns{width:100%}
+  .pc{width:54px;height:76px} }
+@media (max-width:400px){ #brand{display:none} }
 </style>
 </head>
 <body>
 <div id="top">
   <div id="brand">NO <b>LIMIT</b> · GTO</div>
   <div id="views">
-    <button data-v="ranges" class="on">范围表</button>
-    <button data-v="drill">练习</button>
-    <button data-v="solver">Solver 演示</button>
+    <button data-v="ranges" class="on" data-en="Ranges">范围表</button>
+    <button data-v="drill" data-en="Drills">练习</button>
+    <button data-v="solver" data-en="Solver">Solver 演示</button>
   </div>
-  <a class="btn" href="./">← 返回牌桌</a>
+  <button class="btn langbtn">EN</button>
+  <a class="btn" href="./" title="返回牌桌">←<span class="backtxt" data-en=" Back to table"> 返回牌桌</span></a>
 </div>
 
 <!-- ============================================================ ranges -->
 <div class="view on" id="v-ranges">
   <div class="cols">
     <div class="card2">
-      <div class="lab">桌型</div><div class="seg" id="r-n"></div>
-      <div class="lab">场景</div><div class="seg" id="r-kind"></div>
-      <div class="lab">你的位置</div><div class="seg" id="r-hero"></div>
-      <div id="r-vsbox"><div class="lab" id="r-vslab">对手位置</div><div class="seg" id="r-vs"></div></div>
+      <div class="lab" data-en="Table">桌型</div><div class="seg" id="r-n"></div>
+      <div class="lab" data-en="Spot">场景</div><div class="seg" id="r-kind"></div>
+      <div class="lab" data-en="Your position">你的位置</div><div class="seg" id="r-hero"></div>
+      <div id="r-vsbox"><div class="lab" id="r-vslab"></div><div class="seg" id="r-vs"></div></div>
       <div id="r-stackbox" style="display:none">
-        <div class="lab">有效筹码 <span id="r-stackv" class="mono"></span></div>
+        <div class="lab"><span data-en="Effective stack">有效筹码</span> <span id="r-stackv" class="mono"></span></div>
         <input type="range" id="r-stack" min="2" max="25" step="0.5" value="10">
       </div>
       <p class="note" id="r-desc"></p>
@@ -129,16 +142,16 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
       <div id="r-grid"></div>
     </div>
     <div class="card2">
-      <div class="lab">整体频率（按组合数）</div>
+      <div class="lab" data-en="Overall frequency (by combos)">整体频率（按组合数）</div>
       <div class="legend" id="r-legend"></div>
       <div class="bigbar" id="r-bar"></div>
-      <div class="lab">手牌详情</div>
-      <div id="hover" class="note">把鼠标移到格子上看每手牌的频率。</div>
-      <div class="lab">怎么读</div>
-      <p class="note">右上半区是同花（s），左下半区是不同花（o），对角线是对子。每个格子按比例着色：
+      <div class="lab" data-en="Hand detail">手牌详情</div>
+      <div id="hover" class="note" data-en="Hover (or tap) a cell to see that hand's frequencies.">把鼠标移到格子上看每手牌的频率。</div>
+      <div class="lab" data-en="How to read it">怎么读</div>
+      <p class="note" data-en='Above the diagonal are suited hands (s), below it offsuit (o), pairs on the diagonal. Each cell is coloured in proportion: <span style="color:var(--raise)">■ raise</span> <span style="color:var(--call)">■ call</span> <span style="color:#6f94c9">■ fold</span>. Two colours in one cell is a <b>mixed strategy</b>: GTO randomises at that ratio because both options earn about the same.'>右上半区是同花（s），左下半区是不同花（o），对角线是对子。每个格子按比例着色：
         <span style="color:var(--raise)">■ 加注</span> <span style="color:var(--call)">■ 跟注</span>
         <span style="color:#6f94c9">■ 弃牌</span>。一格里有两种颜色就是<b>混合策略</b>：GTO 在这手牌上按这个比例随机选择，两种选择的期望收益几乎一样。</p>
-      <p class="note">范围表是参考公开 solver 结果整理的近似值（100bb，无前注，约 2.5bb 开池），不是本页实时求解的。
+      <p class="note" data-en='The charts are approximations of published solver output (100bb, no ante, ~2.5bb opens), not solved on this page. "Push/fold" and the "Solver" tab are computed live in your browser.'>范围表是参考公开 solver 结果整理的近似值（100bb，无前注，约 2.5bb 开池），不是本页实时求解的。
         "推或弃" 和 "Solver 演示" 是在你的浏览器里实时算出来的。</p>
     </div>
   </div>
@@ -148,17 +161,17 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
 <div class="view" id="v-drill">
   <div class="cols">
     <div class="card2">
-      <div class="lab">练习哪些场景</div><div class="seg" id="d-kinds"></div>
-      <div class="lab">桌型</div><div class="seg" id="d-n"></div>
-      <div class="lab">只练这些位置（不选 = 全部）</div><div class="seg" id="d-pos"></div>
-      <div class="lab">成绩</div>
-      <div class="stat"><span>做题数</span><b id="d-count">0</b></div>
-      <div class="stat"><span>正确率（最佳 + 可以）</span><b id="d-acc">–</b></div>
-      <div class="stat"><span>当前连对</span><b id="d-streak">0</b></div>
-      <div class="stat"><span>最长连对</span><b id="d-best">0</b></div>
-      <div class="lab">按位置</div>
+      <div class="lab" data-en="Spots to drill">练习哪些场景</div><div class="seg" id="d-kinds"></div>
+      <div class="lab" data-en="Table">桌型</div><div class="seg" id="d-n"></div>
+      <div class="lab" data-en="Only these positions (none = all)">只练这些位置（不选 = 全部）</div><div class="seg" id="d-pos"></div>
+      <div class="lab" data-en="Score">成绩</div>
+      <div class="stat"><span data-en="Answered">做题数</span><b id="d-count">0</b></div>
+      <div class="stat"><span data-en="Accuracy (best + OK)">正确率（最佳 + 可以）</span><b id="d-acc">–</b></div>
+      <div class="stat"><span data-en="Current streak">当前连对</span><b id="d-streak">0</b></div>
+      <div class="stat"><span data-en="Best streak">最长连对</span><b id="d-best">0</b></div>
+      <div class="lab" data-en="By position">按位置</div>
       <table class="pt" id="d-bypos"></table>
-      <div style="margin-top:10px"><button class="btn" id="d-reset">清空成绩</button></div>
+      <div style="margin-top:10px"><button class="btn" id="d-reset" data-en="Reset score">清空成绩</button></div>
     </div>
     <div class="card2">
       <div id="d-q">
@@ -172,12 +185,12 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
       </div>
     </div>
     <div class="card2">
-      <div class="lab">快捷键</div>
-      <p class="note"><b>F</b> 弃牌 · <b>C</b> 跟注 · <b>R</b> 加注 / 全下 · <b>空格</b> 下一题</p>
-      <div class="lab">评分</div>
-      <p class="note"><span class="v-best">最佳</span>：GTO 最常用的选择。<span class="v-ok">可以</span>：GTO 至少 25% 的时候也这么做（混合策略）。
+      <div class="lab" data-en="Keys">快捷键</div>
+      <p class="note" data-en='<b>F</b> fold · <b>C</b> call · <b>R</b> raise / all-in · <b>Space</b> next'><b>F</b> 弃牌 · <b>C</b> 跟注 · <b>R</b> 加注 / 全下 · <b>空格</b> 下一题</p>
+      <div class="lab" data-en="Grading">评分</div>
+      <p class="note" data-en='<span class="v-best">Best</span>: the action GTO uses most. <span class="v-ok">OK</span>: GTO also does it at least 25% of the time (mixed). <span class="v-inacc">Inaccuracy</span>: GTO does it only sometimes. <span class="v-wrong">Mistake</span>: GTO never does it.'><span class="v-best">最佳</span>：GTO 最常用的选择。<span class="v-ok">可以</span>：GTO 至少 25% 的时候也这么做（混合策略）。
         <span class="v-inacc">不精确</span>：GTO 偶尔这么做。<span class="v-wrong">错误</span>：GTO 从不这么做。</p>
-      <div class="lab">最近</div>
+      <div class="lab" data-en="Recent">最近</div>
       <div id="d-hist"></div>
     </div>
   </div>
@@ -187,49 +200,53 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
 <div class="view" id="v-solver">
   <div class="cols" style="grid-template-columns:300px minmax(0,1fr)">
     <div class="card2">
-      <h3>单挑推或弃：小盲 vs 大盲</h3>
-      <p class="note">小盲只能全下或弃牌，大盲只能跟注或弃牌。这是最简单的完整扑克博弈，可以在浏览器里几秒钟解到纳什均衡。</p>
-      <div class="lab">有效筹码 <span id="s-stackv" class="mono"></span></div>
+      <h3 data-en="Heads-up push/fold: SB vs BB">单挑推或弃：小盲 vs 大盲</h3>
+      <p class="note" data-en='The SB can only shove or fold, the BB can only call or fold. It is the simplest complete poker game, and your browser solves it to a Nash equilibrium in seconds.'>小盲只能全下或弃牌，大盲只能跟注或弃牌。这是最简单的完整扑克博弈，可以在浏览器里几秒钟解到纳什均衡。</p>
+      <div class="lab"><span data-en="Effective stack">有效筹码</span> <span id="s-stackv" class="mono"></span></div>
       <input type="range" id="s-stack" min="2" max="25" step="0.5" value="10">
-      <div class="lab">它是怎么解的：虚拟对局（Fictitious Play）</div>
-      <ol class="note" style="padding-left:18px;margin:0">
+      <div class="lab" data-en="How it solves: fictitious play">它是怎么解的：虚拟对局（Fictitious Play）</div>
+      <ol class="note" style="padding-left:18px;margin:0" data-en='<li>Both players start at "shove / call 50% with every hand".</li><li>Each iteration the SB best-responds to the BB's <b>average strategy so far</b>: for each hand, compare the EV of shoving with losing 0.5bb by folding.</li><li>Same for the BB: compare the EV of calling (equity against the SB's average shoving range) with losing 1bb by folding.</li><li>The best response is averaged into the history. The averages converge to a Nash equilibrium: neither player can gain by changing strategy alone.</li>'>
         <li>两边都从"每手牌 50% 全下 / 跟注"开始。</li>
         <li>每一轮，小盲对大盲<b>到目前为止的平均策略</b>求最佳应对：每手牌比较"全下的期望值"和"弃牌损失 0.5bb"。</li>
         <li>大盲也一样：每手牌比较"跟注的期望值"（对小盲的平均全下范围的胜率）和"弃牌损失 1bb"。</li>
         <li>把这次的最佳应对平均进历史策略里。平均策略会收敛到纳什均衡：谁都没法再单方面改策略赚钱。</li>
       </ol>
-      <p class="note"><b>可剥削度</b>：知道对方策略的最佳应对者，平均每手能多赢多少 bb。降到 0 就是均衡。
+      <p class="note" data-en='<b>Exploitability</b>: how many bb per hand a best responder who knows the other strategy wins on average. Zero means equilibrium. Equities come from a 169×169 hand-vs-hand table (2,500 simulations per matchup, with card removal).'><b>可剥削度</b>：知道对方策略的最佳应对者，平均每手能多赢多少 bb。降到 0 就是均衡。
         胜率来自 169×169 手牌对抗表（每组 2,500 次模拟，考虑了牌的阻断）。</p>
-      <div class="lab">点格子</div>
-      <div id="s-cell" class="note">点任意手牌，看它在当前迭代里的期望值。</div>
+      <div class="lab" data-en="Click a cell">点格子</div>
+      <div id="s-cell" class="note" data-en="Click any hand to see its EV at the current iteration.">点任意手牌，看它在当前迭代里的期望值。</div>
     </div>
     <div class="card2">
       <div class="ctl">
         <button class="btn gold" id="s-run">开始求解</button>
-        <button class="btn" id="s-step">单步</button>
-        <button class="btn" id="s-reset">重置</button>
-        <span class="note">速度</span>
+        <button class="btn" id="s-step" data-en="Step">单步</button>
+        <button class="btn" id="s-reset" data-en="Reset">重置</button>
+        <span class="note" data-en="Speed">速度</span>
         <div class="seg" id="s-speed"></div>
       </div>
       <div class="kpi">
-        <div><small>迭代</small><b id="k-t">0</b></div>
-        <div><small>可剥削度 bb/手</small><b id="k-ex">–</b></div>
-        <div><small>小盲全下</small><b id="k-push">–</b></div>
-        <div><small>大盲跟注</small><b id="k-call">–</b></div>
+        <div><small data-en="Iteration">迭代</small><b id="k-t">0</b></div>
+        <div><small data-en="Exploitability bb/hand">可剥削度 bb/手</small><b id="k-ex">–</b></div>
+        <div><small data-en="SB shoves">小盲全下</small><b id="k-push">–</b></div>
+        <div><small data-en="BB calls">大盲跟注</small><b id="k-call">–</b></div>
       </div>
       <canvas id="chart"></canvas>
       <div class="sgrids" style="margin-top:14px">
-        <div><div class="lab">小盲：全下 / 弃牌</div><div id="s-gpush"></div></div>
-        <div><div class="lab">大盲：面对全下 跟注 / 弃牌</div><div id="s-gcall"></div></div>
+        <div><div class="lab" data-en="SB: shove / fold">小盲：全下 / 弃牌</div><div id="s-gpush"></div></div>
+        <div><div class="lab" data-en="BB vs shove: call / fold">大盲：面对全下 跟注 / 弃牌</div><div id="s-gcall"></div></div>
       </div>
     </div>
   </div>
 </div>
 
+<script src="i18n.js"></script>
 <script src="gto.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const G = window.GTO;
+const t = (zh, en) => G.tx(zh, en);
+I18N.onChange(() => location.reload());   // everything here is rebuilt from saved settings
+document.title = t("No Limit · GTO 学习", "No Limit · GTO Trainer");
 document.head.insertAdjacentHTML("beforeend", `<style>${G.GRID_CSS}</style>`);
 const pct = (x, d=1) => (x * 100).toFixed(d) + "%";
 const SUIT = {s:"♠",h:"♥",d:"♦",c:"♣"};
@@ -262,11 +279,11 @@ function spotStrategy(spot){
   if (spot.kind === "push"){
     const pr = G.pushRange(spot.hero, spot.behind, spot.S);
     if (!pr) return null;
-    return {strat: h => { const r = pr[G.IDX[h]]; return {r, c:0, f:1-r}; }, labels:{raise:"全下",call:"跟注",fold:"弃牌"}, shove:true};
+    return {strat: h => { const r = pr[G.IDX[h]]; return {r, c:0, f:1-r}; }, labels:{raise:t("全下","All-in"),call:t("跟注","Call"),fold:t("弃牌","Fold")}, shove:true};
   }
   if (spot.kind === "pushcall"){                  // BB facing SB shove (heads-up Nash)
     const s = G.nash(spot.S);
-    return {strat: h => { const c = s.call[G.IDX[h]]; return {r:0, c, f:1-c}; }, labels:{raise:"加注",call:"跟注",fold:"弃牌"}};
+    return {strat: h => { const c = s.call[G.IDX[h]]; return {r:0, c, f:1-c}; }, labels:{raise:t("加注","Raise"),call:t("跟注","Call"),fold:t("弃牌","Fold")}};
   }
   const ch = G.chart(spot);
   if (!ch) return null;
@@ -280,10 +297,9 @@ function legendHTML(st){
     `<div class="lg"><i style="background:var(--fold)"></i>${st.labels.fold}<b>${pct(t.f)}</b></div>`,
     bar: `<i style="width:${t.r*100}%;background:${rc}"></i><i style="width:${t.c*100}%;background:var(--call)"></i>`};
 }
-const pname = p => `${p} <span style="opacity:.6;font-size:.85em">${G.POS_CN[p]}</span>`;
 
 // ------------------------------------------------------------ ranges view
-const KINDS = [["rfi","开池 RFI"],["vsopen","面对开池"],["vs3bet","面对 3-bet"],["push","推或弃"],["pushcall","跟注全下"]];
+const KINDS = [["rfi",t("开池 RFI","Open (RFI)")],["vsopen",t("面对开池","vs open")],["vs3bet",t("面对 3-bet","vs 3-bet")],["push",t("推或弃","Push/fold")],["pushcall",t("跟注全下","Call a shove")]];
 const RS = Object.assign({n:8, kind:"rfi", hero:"CO", vs:"UTG", S:10}, store.get("gto-ranges", {}));
 function validVs(){
   const P = G.positions(RS.n), hi = P.indexOf(RS.hero);
@@ -305,11 +321,11 @@ function drawRanges(){
   const vs = validVs();
   if (vs.length && !vs.includes(RS.vs)) RS.vs = vs[vs.length-1];
   store.set("gto-ranges", RS);
-  seg($("#r-n"), [[6,"6 人桌"],[8,"8 人桌"]], RS.n, v => { RS.n = +v; drawRanges(); });
+  seg($("#r-n"), [[6,t("6 人桌","6-max")],[8,t("8 人桌","8-max")]], RS.n, v => { RS.n = +v; drawRanges(); });
   seg($("#r-kind"), KINDS, RS.kind, v => { RS.kind = v; drawRanges(); });
   seg($("#r-hero"), P.map(p => [p, p]), RS.hero, v => { RS.hero = v; drawRanges(); }, p => !validHero().includes(p));
   $("#r-vsbox").style.display = vs.length ? "" : "none";
-  $("#r-vslab").textContent = RS.kind === "vsopen" ? "谁开的池" : "谁 3-bet 你";
+  $("#r-vslab").textContent = RS.kind === "vsopen" ? t("谁开的池","Who opened") : t("谁 3-bet 你","Who 3-bet you");
   seg($("#r-vs"), vs.map(p => [p, p]), RS.vs, v => { RS.vs = v; drawRanges(); });
   const pushy = RS.kind === "push" || RS.kind === "pushcall";
   $("#r-stackbox").style.display = pushy ? "" : "none";
@@ -318,24 +334,29 @@ function drawRanges(){
              : RS.kind === "pushcall" ? {kind:"pushcall", hero:"BB", S:RS.S}
              : {kind:RS.kind, hero:RS.hero, vs:RS.vs};
   const DESC = {
-    rfi: "前面所有人都弃牌，你第一个入池。只有加注或弃牌（GTO 几乎从不平跟）。越靠后的位置后面要过的人越少，范围越宽。",
-    vsopen: "前面有一个人开池加注，轮到你。可以 3-bet、跟注或弃牌。大盲已经投了 1bb 而且最后行动，所以防守最宽；小盲位置差，主要是 3-bet 或弃牌。",
-    vs3bet: "你开池后，后面有人 3-bet，所有人弃牌回到你。可以 4-bet、跟注或弃牌。",
-    push: "筹码少（≤15bb 左右）时，翻前只用全下或弃牌就接近最优。小盲对大盲用的是右边 Solver 实时解出的纳什均衡；其他位置是按后面人数缩放的近似纳什范围。",
-    pushcall: "小盲全下，你在大盲决定跟不跟。这是单挑纳什均衡里大盲的跟注范围（实时求解）。",
+    rfi: t("前面所有人都弃牌，你第一个入池。只有加注或弃牌（GTO 几乎从不平跟）。越靠后的位置后面要过的人越少，范围越宽。",
+           "Everyone before you folded and you are first in. Raise or fold only (GTO almost never limps). The later the seat, the fewer players behind and the wider the range."),
+    vsopen: t("前面有一个人开池加注，轮到你。可以 3-bet、跟注或弃牌。大盲已经投了 1bb 而且最后行动，所以防守最宽；小盲位置差，主要是 3-bet 或弃牌。",
+              "One player opened before you. 3-bet, call or fold. The big blind already has 1bb in and closes the action, so it defends widest; the small blind is out of position and mostly 3-bets or folds."),
+    vs3bet: t("你开池后，后面有人 3-bet，所有人弃牌回到你。可以 4-bet、跟注或弃牌。",
+              "You opened, a player behind 3-bet, and it folded back to you. 4-bet, call or fold."),
+    push: t("筹码少（≤15bb 左右）时，翻前只用全下或弃牌就接近最优。小盲对大盲用的是右边 Solver 实时解出的纳什均衡；其他位置是按后面人数缩放的近似纳什范围。",
+            "With a short stack (about 15bb or less), shove-or-fold preflop is close to optimal. SB vs BB uses the Nash equilibrium solved live (see the Solver tab); other seats use approximate Nash ranges scaled by players behind."),
+    pushcall: t("小盲全下，你在大盲决定跟不跟。这是单挑纳什均衡里大盲的跟注范围（实时求解）。",
+                "The SB shoved; you are in the BB deciding whether to call. This is the BB's calling range in the heads-up Nash equilibrium (solved live)."),
   };
   $("#r-desc").textContent = DESC[RS.kind];
-  const title = RS.kind === "pushcall" ? `BB 面对 SB 全下 · ${RS.S}bb` : G.spotTitle(spot);
+  const title = RS.kind === "pushcall" ? t(`BB 面对 SB 全下 · ${RS.S}bb`, `BB vs SB shove · ${RS.S}bb`) : G.spotTitle(spot);
   $("#r-title").innerHTML = title;
-  if (pushy && !G.hasEquity()){ $("#r-grid").innerHTML = `<p class="note">加载胜率表中…</p>`; eqReady.then(drawRanges); return; }
+  if (pushy && !G.hasEquity()){ $("#r-grid").innerHTML = `<p class="note">${t("加载胜率表中…","Loading the equity table…")}</p>`; eqReady.then(drawRanges); return; }
   const st = spotStrategy(spot);
-  if (!st){ $("#r-grid").innerHTML = `<p class="note">这个组合没有范围表。</p>`; return; }
+  if (!st){ $("#r-grid").innerHTML = `<p class="note">${t("这个组合没有范围表。","No chart for this combination.")}</p>`; return; }
   $("#r-grid").innerHTML = G.gridHTML(st.strat, {labels: st.labels, shove: st.shove});
   const L = legendHTML(st);
   $("#r-legend").innerHTML = L.html; $("#r-bar").innerHTML = L.bar;
   $("#r-grid").querySelectorAll(".gc").forEach(el => el.onmouseenter = () => {
     const h = el.dataset.h, f = st.strat(h);
-    $("#hover").innerHTML = `<div class="hh">${h}</div><div>${G.COMBOS(h)} 种组合</div>` +
+    $("#hover").innerHTML = `<div class="hh">${h}</div><div>${G.COMBOS(h)} ${t("种组合","combos")}</div>` +
       `<div class="bigbar"><i style="width:${f.r*100}%;background:${st.shove?"var(--allin)":"var(--raise)"}"></i><i style="width:${f.c*100}%;background:var(--call)"></i></div>` +
       `${st.labels.raise} ${pct(f.r,0)}` + (f.c ? ` · ${st.labels.call} ${pct(f.c,0)}` : "") + ` · ${st.labels.fold} ${pct(f.f,0)}`;
   });
@@ -355,7 +376,7 @@ function drawDrillCfg(){
     const s = new Set(DS.kinds); s.has(v) ? s.delete(v) : s.add(v);
     if (s.size) DS.kinds = [...s]; drawDrillCfg(); nextQuestion();
   });
-  seg($("#d-n"), [[6,"6 人桌"],[8,"8 人桌"]], DS.n, v => { DS.n = +v; DS.pos = DS.pos.filter(p => G.positions(DS.n).includes(p)); drawDrillCfg(); nextQuestion(); });
+  seg($("#d-n"), [[6,t("6 人桌","6-max")],[8,t("8 人桌","8-max")]], DS.n, v => { DS.n = +v; DS.pos = DS.pos.filter(p => G.positions(DS.n).includes(p)); drawDrillCfg(); nextQuestion(); });
   multiSeg($("#d-pos"), G.positions(DS.n).map(p=>[p,p]), new Set(DS.pos), v => {
     const s = new Set(DS.pos); s.has(v) ? s.delete(v) : s.add(v); DS.pos = [...s]; drawDrillCfg(); nextQuestion();
   });
@@ -365,7 +386,7 @@ function drawRec(){
   $("#d-acc").textContent = REC.count ? pct(REC.good/REC.count, 0) : "–";
   $("#d-streak").textContent = REC.streak; $("#d-best").textContent = REC.best;
   const rows = G.POS8.filter(p => REC.byPos[p]);
-  $("#d-bypos").innerHTML = `<tr><th>位置</th><th>题数</th><th>正确率</th></tr>` +
+  $("#d-bypos").innerHTML = `<tr><th>${t("位置","Position")}</th><th>${t("题数","Answered")}</th><th>${t("正确率","Accuracy")}</th></tr>` +
     (rows.length ? rows.map(p => `<tr><td>${p}</td><td>${REC.byPos[p][1]}</td><td>${pct(REC.byPos[p][0]/REC.byPos[p][1],0)}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:left;color:var(--dim)">还没有记录</td></tr>`);
   const V = {best:"v-best", ok:"v-ok", inacc:"v-inacc", wrong:"v-wrong"};
   $("#d-hist").innerHTML = REC.hist.slice().reverse().map(h => `<div><span class="${V[h.g]}">●</span><b>${h.hand}</b><span class="t">${h.title}</span><span>${h.act}</span></div>`).join("");
@@ -418,21 +439,21 @@ function tableHTML(spot){
   const act = {}; let pot = 1.5;
   const sz = (p) => p === "SB" ? 3 : 2.5;
   if (spot.kind === "rfi" || spot.kind === "push"){
-    P.slice(0, hi).forEach(p => act[p] = ["F","弃牌"]);
+    P.slice(0, hi).forEach(p => act[p] = ["F",t("弃牌","Fold")]);
   } else if (spot.kind === "vsopen"){
     const vi = P.indexOf(spot.vs);
-    P.slice(0, hi).forEach((p,i) => act[p] = i === vi ? ["R",`加注 ${sz(p)}bb`] : ["F","弃牌"]);
+    P.slice(0, hi).forEach((p,i) => act[p] = i === vi ? ["R",t(`加注 ${sz(p)}bb`,`Raise ${sz(p)}bb`)] : ["F",t("弃牌","Fold")]);
     pot += sz(spot.vs) - (spot.vs === "SB" ? 0.5 : 0);
   } else if (spot.kind === "vs3bet"){
     const vi = P.indexOf(spot.vs), ip = !["SB","BB"].includes(spot.vs);
     const three = ip ? 7.5 : 10;
-    P.forEach((p,i) => { if (i < hi) act[p] = ["F","弃牌"]; else if (i === hi) act[p] = ["R","加注 2.5bb"]; else if (i === vi) act[p] = ["R",`3-bet ${three}bb`]; else act[p] = ["F","弃牌"]; });
+    P.forEach((p,i) => { if (i < hi) act[p] = ["F",t("弃牌","Fold")]; else if (i === hi) act[p] = ["R",t("加注 2.5bb","Raise 2.5bb")]; else if (i === vi) act[p] = ["R",`3-bet ${three}bb`]; else act[p] = ["F",t("弃牌","Fold")]; });
     pot = 1.5 + 2.5 + three - (spot.vs === "SB" ? 0.5 : spot.vs === "BB" ? 1 : 0) - (spot.hero === "SB" ? 0.5 : 0);
-  } else if (spot.kind === "pushcall"){ act.SB = ["A",`全下 ${spot.S}bb`]; pot = spot.S + 1; }
-  let h = `<div class="felt"></div><div class="pot">底池 ${+pot.toFixed(1)}bb${spot.S ? ` · 有效 ${spot.S}bb` : " · 100bb"}</div>`;
+  } else if (spot.kind === "pushcall"){ act.SB = ["A",t(`全下 ${spot.S}bb`,`All-in ${spot.S}bb`)]; pot = spot.S + 1; }
+  let h = `<div class="felt"></div><div class="pot">${t("底池","Pot")} ${+pot.toFixed(1)}bb${spot.S ? ` · ${t("有效","eff.")} ${spot.S}bb` : " · 100bb"}</div>`;
   for (let k = 0; k < n; k++){
     const i = (hi + k) % n, a = Math.PI/2 + k * 2*Math.PI/n;
-    const x = 50 + 44*Math.cos(a), y = 50 + 40*Math.sin(a), p = P[i], ac = act[p];
+    const x = 50 + 40*Math.cos(a), y = 50 + 40*Math.sin(a), p = P[i], ac = act[p];
     h += `<div class="ps ${p===spot.hero?"hero":""} ${ac&&ac[0]==="F"?"folded":""}" style="left:${x}%;top:${y}%">
       <div class="pn">${p}</div>${ac ? `<div class="ac ${ac[0]}">${ac[1]}</div>` : ""}</div>`;
   }
@@ -441,8 +462,10 @@ function tableHTML(spot){
 function nextQuestion(){
   const spot = randomSpot(), st = spotStrategy(spot), hand = randomHand(st);
   Q = {spot, st, hand, cards: cardsFor(hand), answered: false};
-  $("#d-title").innerHTML = spot.kind === "pushcall" ? `BB 面对 SB 全下 · ${spot.S}bb` : G.spotTitle(spot);
-  const SUB = {rfi:"前面都弃牌了。你怎么做？", vsopen:"有人开池，轮到你。", vs3bet:"你开池后被 3-bet。", push:"筹码不多，前面都弃牌了。全下还是弃牌？", pushcall:"跟注还是弃牌？"};
+  $("#d-title").innerHTML = spot.kind === "pushcall" ? t(`BB 面对 SB 全下 · ${spot.S}bb`, `BB vs SB shove · ${spot.S}bb`) : G.spotTitle(spot);
+  const SUB = {rfi:t("前面都弃牌了。你怎么做？","Folded to you. What do you do?"), vsopen:t("有人开池，轮到你。","Someone opened; your turn."),
+    vs3bet:t("你开池后被 3-bet。","You opened and got 3-bet."), push:t("筹码不多，前面都弃牌了。全下还是弃牌？","Short stack, folded to you. Shove or fold?"),
+    pushcall:t("跟注还是弃牌？","Call or fold?")};
   $("#d-sub").textContent = SUB[spot.kind];
   $("#d-table").innerHTML = tableHTML(spot);
   $("#d-cards").innerHTML = Q.cards.map(c => `<div class="pc ${"hd".includes(c[1])?"red":""}"><span class="r">${c[0]==="T"?"10":c[0]}</span><span class="s">${SUIT[c[1]]}</span></div>`).join("");
@@ -469,8 +492,8 @@ function answer(a){
   $("#d-btns").querySelectorAll("button").forEach(b => { b.disabled = true; b.classList.toggle("pick", b.dataset.a === a); });
   const parts = [[L.raise, f.r], [L.call, f.c], [L.fold, f.f]].filter(([,v]) => v > 0 || false).map(([t,v]) => `${t} ${pct(v,0)}`).join(" · ");
   $("#d-res").innerHTML = `<div class="verdict v-${g.code}">${g.text}</div>
-    <div class="note">你选了 <b>${actName}</b>（GTO 频率 ${pct(g.p,0)}）。${Q.hand} 的 GTO 策略：${parts}</div>
-    <div style="margin-top:10px"><button class="btn gold" id="d-next">下一题（空格）</button></div>`;
+    <div class="note">${t(`你选了 <b>${actName}</b>（GTO 频率 ${pct(g.p,0)}）。${Q.hand} 的 GTO 策略：${parts}`, `You chose <b>${actName}</b> (GTO frequency ${pct(g.p,0)}). GTO with ${Q.hand}: ${parts}`)}</div>
+    <div style="margin-top:10px"><button class="btn gold" id="d-next">${t("下一题（空格）","Next (Space)")}</button></div>`;
   $("#d-next").onclick = nextQuestion;
   $("#d-grid").innerHTML = G.gridHTML(Q.st.strat, {highlight: Q.hand, labels: L, shove: Q.st.shove, cls: "dimmed"});
   drawRec();
@@ -484,9 +507,9 @@ document.addEventListener("keydown", e => {
 
 // ------------------------------------------------------------ solver view
 let SV = null, running = false, speed = 2, lastFrame = 0;
-const SPEEDS = [[1,"慢"],[2,"中"],[10,"快"]];
+const SPEEDS = [[1,t("慢","Slow")],[2,t("中","Medium")],[10,t("快","Fast")]];
 function resetSolver(){
-  running = false; $("#s-run").textContent = "开始求解";
+  running = false; $("#s-run").textContent = t("开始求解","Solve");
   if (!G.hasEquity()){ eqReady.then(() => { resetSolver(); }); return; }
   SV = new G.PushFoldSolver(+$("#s-stack").value);
   SV.history.push([0, SV.exploitability()]);
@@ -496,24 +519,27 @@ function share(arr){ let s = 0; for (let i = 0; i < 169; i++) s += arr[i] * G.CO
 function drawSolver(){
   $("#s-stackv").textContent = $("#s-stack").value + "bb";
   seg($("#s-speed"), SPEEDS, speed, v => { speed = +v; drawSolver(); });
-  if (!SV){ $("#s-gpush").innerHTML = `<p class="note">加载胜率表中…</p>`; return; }
+  if (!SV){ $("#s-gpush").innerHTML = `<p class="note">${t("加载胜率表中…","Loading the equity table…")}</p>`; return; }
   const last = SV.history[SV.history.length - 1];
   $("#k-t").textContent = SV.t;
   $("#k-ex").textContent = last ? last[1].toFixed(4) : "–";
   $("#k-push").textContent = pct(share(SV.push));
   $("#k-call").textContent = pct(share(SV.call));
-  $("#s-gpush").innerHTML = G.gridHTML(h => { const r = SV.push[G.IDX[h]]; return {r, c:0, f:1-r}; }, {labels:{raise:"全下",call:"",fold:"弃牌"}, shove:true});
-  $("#s-gcall").innerHTML = G.gridHTML(h => { const c = SV.call[G.IDX[h]]; return {r:0, c, f:1-c}; }, {labels:{raise:"",call:"跟注",fold:"弃牌"}});
+  $("#s-gpush").innerHTML = G.gridHTML(h => { const r = SV.push[G.IDX[h]]; return {r, c:0, f:1-r}; }, {labels:{raise:t("全下","All-in"),call:"",fold:t("弃牌","Fold")}, shove:true});
+  $("#s-gcall").innerHTML = G.gridHTML(h => { const c = SV.call[G.IDX[h]]; return {r:0, c, f:1-c}; }, {labels:{raise:"",call:t("跟注","Call"),fold:t("弃牌","Fold")}});
   document.querySelectorAll("#s-gpush .gc, #s-gcall .gc").forEach(el => el.onclick = () => cellInfo(el.dataset.h));
   drawChart();
 }
 function cellInfo(h){
   if (!SV) return;
   const i = G.IDX[h], pe = SV.sbPushEV(SV.call)[i], ce = SV.bbCallEV(SV.push)[i];
-  $("#s-cell").innerHTML = `<div class="hh">${h}</div>
-    小盲：全下 EV <b>${pe.toFixed(3)}bb</b> vs 弃牌 −0.5bb → ${pe > -0.5 ? "全下" : "弃牌"}（平均策略全下 ${pct(SV.push[i],0)}）<br>
+  $("#s-cell").innerHTML = `<div class="hh">${h}</div>` + t(
+    `小盲：全下 EV <b>${pe.toFixed(3)}bb</b> vs 弃牌 −0.5bb → ${pe > -0.5 ? "全下" : "弃牌"}（平均策略全下 ${pct(SV.push[i],0)}）<br>
     大盲：跟注 EV <b>${ce.toFixed(3)}bb</b> vs 弃牌 −1bb → ${ce > -1 ? "跟注" : "弃牌"}（平均策略跟注 ${pct(SV.call[i],0)}）<br>
-    <span style="opacity:.75">EV 是相对这一手开始时的筹码，按对手当前的平均策略算。</span>`;
+    <span style="opacity:.75">EV 是相对这一手开始时的筹码，按对手当前的平均策略算。</span>`,
+    `SB: shove EV <b>${pe.toFixed(3)}bb</b> vs fold −0.5bb → ${pe > -0.5 ? "shove" : "fold"} (average strategy shoves ${pct(SV.push[i],0)})<br>
+    BB: call EV <b>${ce.toFixed(3)}bb</b> vs fold −1bb → ${ce > -1 ? "call" : "fold"} (average strategy calls ${pct(SV.call[i],0)})<br>
+    <span style="opacity:.75">EV is relative to the chips at the start of the hand, against the opponent's current average strategy.</span>`);
 }
 function drawChart(){
   const cv = $("#chart"), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
@@ -525,7 +551,7 @@ function drawChart(){
   const X = t => padL + (w - padL - padR) * t / maxT, Y = v => padT + (h - padT - padB) * (hi - Math.log10(Math.max(v, 0.0005))) / (hi - lo);
   c.strokeStyle = "#232a35"; c.fillStyle = "#8a96a6"; c.font = "10px Consolas,monospace"; c.lineWidth = 1;
   for (const v of [0.001, 0.01, 0.1, 1]) { if (Math.log10(v) > hi) continue; const y = Y(v); c.beginPath(); c.moveTo(padL, y); c.lineTo(w-padR, y); c.stroke(); c.fillText(v + "", 4, y + 3); }
-  c.fillText("迭代 " + maxT, w - 70, h - 5); c.fillText("可剥削度（对数）", padL + 4, padT + 10);
+  c.fillText(t("迭代 ","iter ") + maxT, w - 70, h - 5); c.fillText(t("可剥削度（对数）","exploitability (log)"), padL + 4, padT + 10);
   if (H.length < 2) return;
   c.strokeStyle = "#e4b84d"; c.lineWidth = 2; c.beginPath();
   H.forEach(([t, v], k) => k ? c.lineTo(X(t), Y(v)) : c.moveTo(X(t), Y(v))); c.stroke();
@@ -536,12 +562,12 @@ function loop(ts){
     lastFrame = ts;
     SV.step(speed === 10 ? 10 : 1);
     drawSolver();
-    if (SV.t >= 1500 || SV.history[SV.history.length-1][1] < 0.0008){ running = false; $("#s-run").textContent = "已收敛 ✓"; return; }
+    if (SV.t >= 1500 || SV.history[SV.history.length-1][1] < 0.0008){ running = false; $("#s-run").textContent = t("已收敛 ✓","Converged ✓"); return; }
   }
   requestAnimationFrame(loop);
 }
-$("#s-run").onclick = () => { if (!SV) return; running = !running; $("#s-run").textContent = running ? "暂停" : "继续"; if (running) requestAnimationFrame(loop); };
-$("#s-step").onclick = () => { if (!SV) return; running = false; $("#s-run").textContent = "继续"; SV.step(1); drawSolver(); };
+$("#s-run").onclick = () => { if (!SV) return; running = !running; $("#s-run").textContent = running ? t("暂停","Pause") : t("继续","Resume"); if (running) requestAnimationFrame(loop); };
+$("#s-step").onclick = () => { if (!SV) return; running = false; $("#s-run").textContent = t("继续","Resume"); SV.step(1); drawSolver(); };
 $("#s-reset").onclick = resetSolver;
 $("#s-stack").oninput = () => { $("#s-stackv").textContent = $("#s-stack").value + "bb"; resetSolver(); };
 addEventListener("resize", () => view === "solver" && drawChart());

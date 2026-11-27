@@ -7,6 +7,8 @@
 // - advise(state): preflop recommendation for the human seat in the table viewer.
 (function (root) {
   "use strict";
+  // text in the page's language (i18n.js); Chinese when it is absent
+  const tx = (zh, en) => (root.I18N && root.I18N.lang === "en") ? en : zh;
   const R = "AKQJT98765432";                       // grid order: A first
   const RV = r => 12 - R.indexOf(r);                // A=12 .. 2=0
 
@@ -62,7 +64,10 @@
   // ---------------------------------------------------------------- positions
   const POS8 = ["UTG", "UTG1", "LJ", "HJ", "CO", "BTN", "SB", "BB"];
   const positions = n => POS8.slice(8 - n);         // 6-max: LJ HJ CO BTN SB BB
-  const POS_CN = {UTG: "枪口", UTG1: "枪口+1", LJ: "低位", HJ: "劫位", CO: "关煞位", BTN: "庄位", SB: "小盲", BB: "大盲"};
+  const POS_ZH = {UTG: "枪口", UTG1: "枪口+1", LJ: "低位", HJ: "劫位", CO: "关煞位", BTN: "庄位", SB: "小盲", BB: "大盲"};
+  const POS_EN = {UTG: "under the gun", UTG1: "UTG+1", LJ: "lojack", HJ: "hijack", CO: "cutoff", BTN: "button", SB: "small blind", BB: "big blind"};
+  const posName = p => tx(POS_ZH[p], POS_EN[p]);
+  const LBL = () => ({raise: tx("加注", "Raise"), call: tx("跟注", "Call"), fold: tx("弃牌", "Fold")});
 
   // ---------------------------------------------------------------- charts (100bb)
   const RFI = {
@@ -122,10 +127,10 @@
   // A spot is {kind, hero, vs}; returns {raise: Map, call: Map, labels} or null
   function chart(spot) {
     const {kind, hero, vs} = spot;
-    let r = "", c = "", labels = {raise: "加注", call: "跟注", fold: "弃牌"};
+    let r = "", c = "", labels = LBL();
     if (kind === "rfi") {
       if (!RFI[hero]) return null;
-      r = RFI[hero]; labels.raise = "开池加注";
+      r = RFI[hero]; labels.raise = tx("开池加注", "Open");
     } else if (kind === "vsopen") {
       const hc = hero === "SB" || hero === "BB" ? hero : "IP";
       let vc = cat(vs);
@@ -138,8 +143,8 @@
       if (!VS_3BET[k]) return null;
       [r, c] = VS_3BET[k]; labels.raise = "4-bet";
     } else if (kind === "cold4bet") { [r, c] = COLD_4BET; labels.raise = "4-bet"; }
-    else if (kind === "vs4bet") { [r, c] = VS_4BET; labels.raise = "5-bet 全下"; }
-    else if (kind === "vsiso") { [r, c] = VS_ISO; labels.raise = "再加注"; }
+    else if (kind === "vs4bet") { [r, c] = VS_4BET; labels.raise = tx("5-bet 全下", "5-bet jam"); }
+    else if (kind === "vsiso") { [r, c] = VS_ISO; labels.raise = tx("再加注", "Re-raise"); }
     else return null;
     return {raise: parsed(r), call: parsed(c), labels};
   }
@@ -365,7 +370,8 @@
     const seat = st.seats[me];
     if (!seat.cards || seat.cards.length !== 2) return null;
     if (st.variant && st.variant !== "holdem")
-      return {unsupported: "GTO 翻前建议目前只支持德州扑克（这一手是 " + (st.variant_title || st.variant) + "）"};
+      return {unsupported: tx("GTO 翻前建议目前只支持德州扑克（这一手是 " + (st.variant_title || st.variant) + "）",
+        "Preflop GTO hints cover hold'em only (this hand is " + (st.variant_title || st.variant) + ")")};
     const {pos, order} = seatPositions(st);
     const bb = st.bb, hero = pos[me], hand = handOf(seat.cards);
     const start = i => st.seats[i].stack + st.seats[i].bet;          // chips at the start of the hand (preflop)
@@ -387,24 +393,25 @@
     const last = raises[raises.length - 1];
     const allIn = last && (st.seats[last.seat].stack === 0 || toCall >= seat.stack);
     if (allIn) {
-      if (!EQ) return {...base, title: "面对全下", note: "胜率表还在加载…", freqs: null};
+      if (!EQ) return {...base, title: tx("面对全下", "Facing an all-in"), note: tx("胜率表还在加载…", "Loading the equity table…"), freqs: null};
       const vpos = pos[last.seat], vS = start(last.seat) / bb;
       let vr, desc;
       if (raises.length === 1) {
         const vBehind = pre.length - 1 - pre.indexOf(last.seat);
-        if (vS <= 25) { vr = pushRange(vpos, vBehind, Math.max(vS, 1)); desc = `${vpos} ${vS.toFixed(0)}bb 推全下范围`; }
-        else { const ch = chart({kind: "rfi", hero: vpos}); vr = ch ? rangeFromChart(ch, "r") : topPercent(20); desc = `${vpos} 开池范围`; }
+        if (vS <= 25) { vr = pushRange(vpos, vBehind, Math.max(vS, 1)); desc = tx(`${vpos} ${vS.toFixed(0)}bb 推全下范围`, `${vpos}'s ${vS.toFixed(0)}bb shove range`); }
+        else { const ch = chart({kind: "rfi", hero: vpos}); vr = ch ? rangeFromChart(ch, "r") : topPercent(20); desc = tx(`${vpos} 开池范围`, `${vpos}'s opening range`); }
       } else {
         const pct = Math.max(4, Math.min(25, 32 - vS * 0.7));
-        vr = topPercent(pct); desc = `再加注全下（估计前 ${pct.toFixed(0)}%）`;
+        vr = topPercent(pct); desc = tx(`再加注全下（估计前 ${pct.toFixed(0)}%）`, `a re-shove (estimated top ${pct.toFixed(0)}%)`);
       }
       const {eq} = equityVsRange(seat.cards, vr);
       const call = Math.min(toCall, seat.stack);
       const need = call / (pot + call);
       const m = eq - need, c = m > 0.02 ? 1 : m < -0.02 ? 0 : (m + 0.02) / 0.04;
-      return {...base, title: `面对 ${vpos} 全下`, spot: null,
-        note: `你的胜率 ${(eq * 100).toFixed(1)}%（对 ${desc}），跟注需要 ${(need * 100).toFixed(1)}%`,
-        freqs: {r: 0, c, f: 1 - c}, labels: {raise: "加注", call: "跟注", fold: "弃牌"}, computed: true,
+      return {...base, title: tx(`面对 ${vpos} 全下`, `Facing ${vpos} all-in`), spot: null,
+        note: tx(`你的胜率 ${(eq * 100).toFixed(1)}%（对 ${desc}），跟注需要 ${(need * 100).toFixed(1)}%`,
+                 `Your equity ${(eq * 100).toFixed(1)}% vs ${desc}; calling needs ${(need * 100).toFixed(1)}%`),
+        freqs: {r: 0, c, f: 1 - c}, labels: LBL(), computed: true,
         multiway: others.length > 1};
     }
 
@@ -412,52 +419,56 @@
     if (!raises.length && !limpers.length && hero !== "BB" && eff <= 15 && EQ) {
       const pr = pushRange(hero, behind, eff), i = IDX[hand];
       const pct = HANDS.reduce((a, h, k) => a + pr[k] * COMBOS(h), 0) / TOTAL * 100;
-      return {...base, title: `${hero} 推或弃 · ${eff.toFixed(1)}bb`,
-        note: behind <= 1 ? "小盲对大盲：下面是实时求解的单挑纳什均衡" : `近似纳什推全下范围：约前 ${pct.toFixed(0)}% 的手牌`,
-        freqs: {r: pr[i], c: 0, f: 1 - pr[i]}, labels: {raise: "全下", call: "跟注", fold: "弃牌"}, shove: true,
+      return {...base, title: tx(`${hero} 推或弃 · ${eff.toFixed(1)}bb`, `${hero} push/fold · ${eff.toFixed(1)}bb`),
+        note: behind <= 1 ? tx("小盲对大盲：下面是实时求解的单挑纳什均衡", "SB vs BB: heads-up Nash equilibrium, solved live")
+                          : tx(`近似纳什推全下范围：约前 ${pct.toFixed(0)}% 的手牌`, `Approximate Nash shove range: about the top ${pct.toFixed(0)}% of hands`),
+        freqs: {r: pr[i], c: 0, f: 1 - pr[i]}, labels: {...LBL(), raise: tx("全下", "All-in")}, shove: true,
         spot: {kind: "push", hero, behind, S: eff}, computed: behind <= 1};
     }
 
     let spot, heur = "";
     if (!raises.length) {
       if (hero === "BB") {
-        const ch = {raise: parsed("99+,ATs+,KJs+,AQo+,KQo@50"), call: parsed("22+,A2s+,K2s+,Q2s+,J2s+,T2s+,92s+,82s+,72s+,62s+,52s+,42s+,32s,A2o+,K2o+,Q2o+,J2o+,T2o+,92o+,82o+,72o+,62o+,52o+,42o+,32o"), labels: {raise: "加注", call: "过牌", fold: "弃牌"}};
-        return {...base, title: limpers.length ? "大盲 · 面对平跟" : "大盲 · 无人加注", note: "可以免费看翻牌，强牌加注隔离（启发式）",
+        const ch = {raise: parsed("99+,ATs+,KJs+,AQo+,KQo@50"), call: parsed("22+,A2s+,K2s+,Q2s+,J2s+,T2s+,92s+,82s+,72s+,62s+,52s+,42s+,32s,A2o+,K2o+,Q2o+,J2o+,T2o+,92o+,82o+,72o+,62o+,52o+,42o+,32o"), labels: {...LBL(), call: tx("过牌", "Check")}};
+        return {...base, title: limpers.length ? tx("大盲 · 面对平跟", "BB · facing limps") : tx("大盲 · 无人加注", "BB · unraised pot"),
+          note: tx("可以免费看翻牌，强牌加注隔离（启发式）", "See the flop for free; raise strong hands to isolate (heuristic)"),
           freqs: freqs(ch, hand), labels: ch.labels, chart: ch, heuristic: true};
       }
       if (limpers.length) {
         const i = Math.max(0, POS8.indexOf(hero) - 2), iso = RFI[POS8[i]];
         const late = ["CO", "BTN", "SB"].includes(hero);
         const ch = {raise: parsed(iso), call: parsed(late ? "22-66,A2s-A9s,K9s,Q9s+,J9s+,T8s+,97s+,86s+,75s+,64s+,54s" : ""),
-          labels: {raise: "加注隔离", call: "平跟", fold: "弃牌"}};
-        return {...base, title: `${hero} · 面对 ${limpers.length} 个平跟`, note: "启发式：用更紧的开池范围加注隔离",
+          labels: {raise: tx("加注隔离", "Iso-raise"), call: tx("平跟", "Over-limp"), fold: tx("弃牌", "Fold")}};
+        return {...base, title: tx(`${hero} · 面对 ${limpers.length} 个平跟`, `${hero} · facing ${limpers.length} limp${limpers.length > 1 ? "s" : ""}`),
+          note: tx("启发式：用更紧的开池范围加注隔离", "Heuristic: iso-raise with a tighter opening range"),
           freqs: freqs(ch, hand), labels: ch.labels, chart: ch, heuristic: true};
       }
       spot = {kind: "rfi", hero};
     } else if (raises.length === 1 && acts.some(a => a.seat === me)) {
       spot = {kind: "vsiso", hero, vs: pos[raises[0].seat]};         // we limped, then someone raised
-      heur = "启发式：GTO 很少平跟，被加注后多用跟注/弃牌，强牌再加注";
+      heur = tx("启发式：GTO 很少平跟，被加注后多用跟注/弃牌，强牌再加注", "Heuristic: GTO rarely limps; after a raise mostly call or fold, re-raise strong hands");
     } else if (raises.length === 1) {
       spot = {kind: "vsopen", hero, vs: pos[raises[0].seat]};
-      if (acts.some(a => a.code === "C" && acts.indexOf(a) > acts.indexOf(raises[0]))) heur = "有人跟注：按单一加注近似（可以多做 squeeze）";
+      if (acts.some(a => a.code === "C" && acts.indexOf(a) > acts.indexOf(raises[0]))) heur = tx("有人跟注：按单一加注近似（可以多做 squeeze）", "There are callers: treated as a single raise (you can squeeze more)");
     } else if (raises.length === 2) {
       spot = raises[0].seat === me ? {kind: "vs3bet", hero, vs: pos[raises[1].seat]} : {kind: "cold4bet", hero};
     } else spot = {kind: "vs4bet", hero};
     const ch = chart(spot);
-    if (!ch) return {...base, title: "没有对应的范围表", note: "", freqs: null};
+    if (!ch) return {...base, title: tx("没有对应的范围表", "No chart for this spot"), note: "", freqs: null};
     let note = heur;
-    if (eff < 40) note = (note ? note + "；" : "") + `范围表按 100bb 计算，现在有效筹码只有 ${eff.toFixed(0)}bb，应更紧、更多直接全下`;
+    if (eff < 40) note = (note ? note + tx("；", "; ") : "") + tx(`范围表按 100bb 计算，现在有效筹码只有 ${eff.toFixed(0)}bb，应更紧、更多直接全下`,
+      `Charts assume 100bb; the effective stack is only ${eff.toFixed(0)}bb, so play tighter and shove more`);
     return {...base, title: spotTitle(spot), note, freqs: freqs(ch, hand), labels: ch.labels, chart: ch, spot};
   }
 
   function spotTitle(s) {
-    if (s.kind === "rfi") return `${s.hero} 开池（无人入池）`;
-    if (s.kind === "vsopen") return `${s.hero} 面对 ${s.vs} 开池`;
-    if (s.kind === "vs3bet") return `${s.hero} 开池后面对 ${s.vs} 3-bet`;
-    if (s.kind === "cold4bet") return `${s.hero} 面对加注和 3-bet`;
-    if (s.kind === "vs4bet") return `${s.hero} 面对 4-bet`;
-    if (s.kind === "vsiso") return `${s.hero} 平跟后面对 ${s.vs} 加注`;
-    if (s.kind === "push") return `${s.hero} 推或弃 · ${s.S}bb`;
+    if (s.kind === "rfi") return tx(`${s.hero} 开池（无人入池）`, `${s.hero} open (folded to you)`);
+    if (s.kind === "vsopen") return tx(`${s.hero} 面对 ${s.vs} 开池`, `${s.hero} vs ${s.vs} open`);
+    if (s.kind === "vs3bet") return tx(`${s.hero} 开池后面对 ${s.vs} 3-bet`, `${s.hero} open, facing ${s.vs} 3-bet`);
+    if (s.kind === "cold4bet") return tx(`${s.hero} 面对加注和 3-bet`, `${s.hero} facing a raise and a 3-bet`);
+    if (s.kind === "vs4bet") return tx(`${s.hero} 面对 4-bet`, `${s.hero} facing a 4-bet`);
+    if (s.kind === "vsiso") return tx(`${s.hero} 平跟后面对 ${s.vs} 加注`, `${s.hero} limped, facing ${s.vs} raise`);
+    if (s.kind === "push") return tx(`${s.hero} 推或弃 · ${s.S}bb`, `${s.hero} push/fold · ${s.S}bb`);
     return "";
   }
 
@@ -465,10 +476,10 @@
   function grade(f, act) {
     const p = act === "r" ? f.r : act === "c" ? f.c : f.f;
     const best = Math.max(f.r, f.c, f.f);
-    if (p >= best - 1e-9) return {code: "best", text: "最佳", p};
-    if (p >= 0.25) return {code: "ok", text: "可以（混合策略）", p};
-    if (p > 0) return {code: "inacc", text: "不精确", p};
-    return {code: "wrong", text: "错误", p};
+    if (p >= best - 1e-9) return {code: "best", text: tx("最佳", "Best"), p};
+    if (p >= 0.25) return {code: "ok", text: tx("可以（混合策略）", "OK (mixed strategy)"), p};
+    if (p > 0) return {code: "inacc", text: tx("不精确", "Inaccuracy"), p};
+    return {code: "wrong", text: tx("错误", "Mistake"), p};
   }
 
   // ---------------------------------------------------------------- 13x13 grid
@@ -484,8 +495,9 @@
     for (const name of HANDS) {
       const f = strat(name);
       const hl = name === opts.highlight ? " hl" : "";
-      const title = `${name}  ${opts.labels ? opts.labels.raise : "加注"} ${Math.round(f.r * 100)}%` +
-        (f.c ? ` · ${opts.labels ? opts.labels.call : "跟注"} ${Math.round(f.c * 100)}%` : "") + ` · 弃牌 ${Math.round(f.f * 100)}%`;
+      const L = opts.labels || LBL();
+      const title = `${name}  ${L.raise} ${Math.round(f.r * 100)}%` +
+        (f.c ? ` · ${L.call} ${Math.round(f.c * 100)}%` : "") + ` · ${L.fold || LBL().fold} ${Math.round(f.f * 100)}%`;
       h += `<div class="gc${hl}" data-h="${name}" title="${title}" style="background:${cellBG(f, opts.shove)}"><span>${name}</span></div>`;
     }
     return h + "</div>";
@@ -497,7 +509,7 @@
 .gto-grid .gc.hl{outline:2px solid #fff;outline-offset:-1px;box-shadow:0 0 12px rgba(255,255,255,.7);z-index:1}
 .gto-grid.dimmed .gc:not(.hl){filter:saturate(.75) brightness(.8)}`;
 
-  root.GTO = {HANDS, IDX, COMBOS, TOTAL, R, handOf, parseRange, POS8, POS_CN, positions, RFI, VS_OPEN, VS_3BET,
+  root.GTO = {HANDS, IDX, COMBOS, TOTAL, R, handOf, parseRange, POS8, posName, positions, tx, RFI, VS_OPEN, VS_3BET,
     chart, freqs, totals, spotTitle, grade, gridHTML, cellBG, COLORS, GRID_CSS, loadEquity, setEquity,
     equityVsRange, PushFoldSolver, nash, pushRange, pushPercent, topPercent, advise, seatPositions,
     hasEquity: () => !!EQ};
