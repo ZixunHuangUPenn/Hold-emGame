@@ -12,6 +12,7 @@ Rules follow the site's Exhibit B engine plus the official rules:
     limit and hi-lo split. In pot-limit games ALL_IN means "raise the maximum".
 """
 import time
+from itertools import combinations
 from dataclasses import dataclass, field
 from .cards import cards_str, card_str
 from . import variants as V
@@ -79,6 +80,18 @@ def split_pots(total, contenders, scores, lows=None, hilo=False):
             split(slice_, hi_w, won)
         prev = lv
     return won, won_lo
+
+
+def best_five(veng, var, hole, board):
+    """The five cards that make the high hand (for highlighting in the viewer).
+    Omaha must use exactly 2 hole + 3 board cards; other variants any 5."""
+    if len(board) < 5:
+        return []
+    if var.omaha:
+        cands = [list(h) + list(b) for h in combinations(hole, 2) for b in combinations(board, 3)]
+    else:
+        cands = [list(c) for c in combinations(list(hole) + list(board), 5)]
+    return max(cands, key=veng.any_eval)
 
 
 def play_hand(agents, stacks, dealer, sb_amt, bb_amt, rng, hand_no=1, level=0,
@@ -345,8 +358,12 @@ def play_hand(agents, stacks, dealer, sb_amt, bb_amt, rng, hand_no=1, level=0,
                 what = var.hand_name(scores[i])
             emit(Event(WIN, seat=i, amount=amt, code="W", text=f"POT {_fmt(amt)} TO S{i+1}, {what}"))
             say("D", "ALL", history[-1].text)
-            winners.append({"seat": i, "amount": amt, "hand": what})
-    snap("win", winners=winners, showdown={i: list(holes[i]) for i in contenders} if len(contenders) > 1 else {})
+            w = {"seat": i, "amount": amt, "hand": what, "showdown": len(contenders) > 1}
+            if len(contenders) > 1 and won[i]:
+                w["best"] = best_five(veng, var, holes[i], board)
+            winners.append(w)
+    snap("win", winners=winners, showdown={i: list(holes[i]) for i in contenders} if len(contenders) > 1 else {},
+         hand_names=names)
     emit(Event(END_HAND, stacks=list(stacks), text=f"END HAND {hand_no:06d}"))
     say("--", "--", f"END HAND {hand_no:06d}: STACKS {stacks}")
     return stacks

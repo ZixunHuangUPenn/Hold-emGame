@@ -120,7 +120,7 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
     <button data-v="solver" data-en="Solver">Solver 演示</button>
   </div>
   <button class="btn langbtn">EN</button>
-  <a class="btn" href="./" title="返回牌桌">←<span class="backtxt" data-en=" Back to table"> 返回牌桌</span></a>
+  <a class="btn" id="backbtn" href="./" title="返回牌桌">←<span class="backtxt" data-en=" Back to table"> 返回牌桌</span></a>
 </div>
 
 <!-- ============================================================ ranges -->
@@ -245,7 +245,13 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
 const $ = s => document.querySelector(s);
 const G = window.GTO;
 const t = (zh, en) => G.tx(zh, en);
-I18N.onChange(() => location.reload());   // everything here is rebuilt from saved settings
+I18N.onChange(() => location.reload());
+// Back to the table without reloading it: inside the table page's overlay, ask it to close;
+// in a tab the table opened, close the tab; only otherwise navigate to the table.
+document.getElementById("backbtn").addEventListener("click", e => {
+  if (window.parent !== window){ e.preventDefault(); window.parent.postMessage({type: "gto-close"}, "*"); return; }
+  if (window.opener && !window.opener.closed){ e.preventDefault(); window.close(); }
+});   // everything here is rebuilt from saved settings
 document.title = t("No Limit · GTO 学习", "No Limit · GTO Trainer");
 document.head.insertAdjacentHTML("beforeend", `<style>${G.GRID_CSS}</style>`);
 const pct = (x, d=1) => (x * 100).toFixed(d) + "%";

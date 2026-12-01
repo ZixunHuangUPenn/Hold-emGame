@@ -27,6 +27,8 @@ POINTS = {6: [100, 60, 40, 25, 10, 0], 8: [100, 60, 40, 30, 20, 10, 5, 0]}
 # ms at 1x speed after each kind of update
 DELAY = {"blinds": 350, "deal": 650, "ask": 280, "action": 650, "street": 900,
          "showdown": 1400, "win": 2400, "eliminated": 1200}
+# floors in ms that do not shrink with speed: every hand ends with a visible result
+MIN_DELAY = {"win": 1200, "showdown": 500}
 
 
 def card(c):
@@ -193,7 +195,7 @@ class Game:
         human_out = self.human_seat is not None and self.raw and \
             self.raw[1]["stacks"][self.human_seat] == 0 and self.human_seat in self.eliminated
         speed = self.speed * (4 if human_out else 1)
-        self._wait(DELAY.get(kind, 300) / max(speed, 0.05))
+        self._wait(max(DELAY.get(kind, 300) / max(speed, 0.05), MIN_DELAY.get(kind, 0)))
 
     def _count_preflop(self, kind, d):
         """VPIP / PFR per seat, as a share of hands dealt. Blinds and the big
@@ -259,7 +261,7 @@ class Game:
                         s["cards"] = [card(c) for c in d["holes"][i]]
                 for w in self.winners:
                     if w["seat"] == i:
-                        s["winner"] = w
+                        s["winner"] = dict(w, best=[card(c) for c in w.get("best") or []])
                 seats.append(s)
             out = {
                 "id": self.id, "version": self.version, "mode": self.mode, "n": self.n,

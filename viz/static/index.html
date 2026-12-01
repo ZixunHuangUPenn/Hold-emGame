@@ -89,6 +89,24 @@ label.tog{font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:cente
 .card.back::after{content:"";position:absolute;inset:12%;border:1.5px solid rgba(255,255,255,.35);border-radius:4px}
 .card.dim{filter:brightness(.45) saturate(.6)}
 .card.win{box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(228,184,77,.7)}
+/* end-of-hand result */
+#winpop{display:none;flex-direction:column;align-items:center;gap:4px;padding:10px 22px 12px;border-radius:12px;
+  background:linear-gradient(rgba(12,16,22,.93),rgba(6,8,12,.93));border:1px solid var(--gold);text-align:center;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 10px 30px rgba(0,0,0,.6),0 0 30px rgba(228,184,77,.25);animation:pop .25s ease-out}
+#winpop.on{display:flex}
+#center:has(#winpop.on){z-index:6}   /* above the dealer button and seats while it shows */
+#winpop .wt{font-size:clamp(12px,1.15vw,17px);font-weight:900;letter-spacing:.08em}
+#winpop .wt b{color:var(--gold)}
+#winpop .wh{font-size:clamp(11px,1vw,14px);font-weight:800;letter-spacing:.12em;color:var(--green)}
+#winpop .wh.unc{color:var(--dim);font-weight:600}
+#winpop .wc{display:flex;gap:3px;margin-top:4px}
+#winpop .wc .card{--w:clamp(18px,1.6vw,26px);animation:none}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.badge.H{background:#2a3240;color:#cfd6e0}
+/* GTO trainer opened over the table (the game keeps its state) */
+#gtolayer{position:fixed;inset:0;z-index:70;background:var(--bg);display:none}
+#gtolayer.on{display:block}
+#gtolayer iframe{border:0;width:100%;height:100%;display:block}
 @keyframes deal{from{transform:translateY(-14px) scale(.9);opacity:0}to{transform:none;opacity:1}}
 
 /* ---------- seats */
@@ -368,6 +386,10 @@ body.land #feltmark{display:none}
 body.land #pot{font-size:11px;padding:3px 10px}
 body.land #banner{font-size:10.5px;min-height:16px;max-width:260px}
 body.land #center{gap:6px}
+body.land #winpop,body.portrait #winpop{padding:6px 12px 8px;max-width:260px}
+body.land #winpop .wt,body.portrait #winpop .wt{font-size:11px}
+body.land #winpop .wh,body.portrait #winpop .wh{font-size:10px}
+body.land #winpop .wc .card,body.portrait #winpop .wc .card{--w:16px}
 body.land .bet{font-size:10px}
 body.land .dbtn{width:18px;height:18px;font-size:9px}
 
@@ -410,6 +432,7 @@ body.land .dbtn{width:18px;height:18px;font-size:9px}
         <div id="pot"><span data-zh="底池">POT</span> <span id="potv">0</span><small id="potall"></small></div>
         <div id="board"></div>
         <div id="banner"></div>
+        <div id="winpop"><div class="wt"></div><div class="wh"></div><div class="wc"></div></div>
       </div>
       <div id="seats"></div>
     </div></div>
@@ -484,6 +507,7 @@ body.land .dbtn{width:18px;height:18px;font-size:9px}
   </div>
 </div>
 <div id="err" class="mono"></div>
+<div id="gtolayer"></div>
 
 <script src="i18n.js"></script>
 <script src="gto.js"></script>
@@ -551,6 +575,57 @@ function build(st){
 
 // ------------------------------------------------------------ render
 const STREET = () => T("PREFLOP|FLOP|TURN|RIVER", "翻前|翻牌|转牌|河牌").split("|");
+// Who won, how much and with what, held on screen at the end of every hand.
+function renderWinPop(st, isWin, winners){
+  const wp = $("#winpop");
+  if (!isWin || !winners.length){ wp.classList.remove("on"); wp.dataset.k = ""; return; }
+  const key = st.id + ":" + st.hand_no + ":" + winners.map(w=>w.i+"-"+w.amount).join(",") + ":" + I18N.lang;
+  if (wp.dataset.k === key) return;
+  wp.dataset.k = key;
+  const who = w => w.s.is_human ? T("YOU","你") : w.s.name;
+  const sd = winners[0].showdown;
+  const split = winners.length > 1 && sd && winners.every(w => w.hand === winners[0].hand);
+  wp.querySelector(".wt").innerHTML = split
+    ? `${T("SPLIT POT","平分底池")} · ` + winners.map(w=>`<b>${who(w)}</b> +${fmt(w.amount)}`).join(" · ")
+    : winners.map(w=>`<b>${who(w)}</b> ${T("WINS","赢得")} ${fmt(w.amount)}`).join(" · ");
+  const wh = wp.querySelector(".wh");
+  wh.className = "wh" + (sd ? "" : " unc");
+  wh.textContent = sd ? [...new Set(winners.map(w => PH(w.hand)))].join(" / ")
+                      : T("UNCONTESTED · EVERYONE ELSE FOLDED", "其他人全部弃牌");
+  const best = (winners.find(w => w.best && w.best.length) || {}).best;
+  wp.querySelector(".wc").innerHTML = best ? best.map(c => cardHTML(c)).join("") : "";
+  wp.classList.remove("on"); void wp.offsetWidth; wp.classList.add("on");
+}
+
+// The GTO trainer opens over the table instead of replacing the page, so going
+// back never reloads the table (which would lose the browser build's game).
+let gtoPausedByUs = false;
+function openGTO(){
+  const layer = $("#gtolayer");
+  if (!layer.firstChild){
+    const f = document.createElement("iframe");
+    f.src = "gto.html?embed=1"; f.title = "GTO trainer";
+    layer.appendChild(f);
+  } else if (layer.dataset.lang !== I18N.lang){
+    layer.firstChild.contentWindow.location.reload();
+  }
+  layer.dataset.lang = I18N.lang;
+  layer.classList.add("on");
+  if (S && S.mode === "watch" && !S.paused){ gtoPausedByUs = true; api("/api/control", {paused: true}); }
+}
+function closeGTO(){
+  $("#gtolayer").classList.remove("on");
+  if (gtoPausedByUs){ gtoPausedByUs = false; api("/api/control", {paused: false}); }
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest('a[href^="gto.html"]');
+  if (!a) return;
+  e.preventDefault();
+  openGTO();
+});
+window.addEventListener("message", e => { if (e.data && e.data.type === "gto-close") closeGTO(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#gtolayer").classList.contains("on")) closeGTO(); });
+
 function render(st){
   if (!st.id){ return; }
   if (builtFor !== layoutKey(st)) build(st);
@@ -573,18 +648,17 @@ function render(st){
   $("#potv").textContent = fmt((st.pot||0) - bets);
   $("#potall").textContent = bets ? `${T("TOTAL","总计")} ${fmt(st.pot)}` : (st.street!=null ? STREET()[st.street] : "");
   const board = st.board || [];
-  const winCards = new Set();
+  const isWin = st.kind === "win";
+  const winners = st.seats.map((s,i)=>({...s.winner, i, s})).filter(w => w.amount);
+  const winCards = new Set(isWin ? winners.flatMap(w => w.best || []) : []);
   let bh = "";
-  for (let k=0;k<5;k++) bh += board[k] ? cardHTML(board[k]).replace('class="card','style="--w:var(--bw)" class="card') :
+  for (let k=0;k<5;k++) bh += board[k] ? cardHTML(board[k], winCards.has(board[k]) ? "win" : (winCards.size ? "dim" : "")).replace('class="card','style="--w:var(--bw)" class="card') :
       `<div class="slot"></div>`;
   if ($("#board").dataset.k !== bh){ $("#board").innerHTML = bh; $("#board").dataset.k = bh; }
 
   // banner
-  let banner = "";
-  if (st.kind === "win" && st.seats.some(s=>s.winner)){
-    banner = st.seats.filter(s=>s.winner).map(s=>`${s.is_human ? T("YOU","你") : s.name} ${T("WINS","赢得")} ${fmt(s.winner.amount)} · ${PH(s.winner.hand)}`).join("  |  ");
-  } else if (st.kind === "showdown") banner = T("SHOWDOWN","摊牌");
-  $("#banner").textContent = banner;
+  $("#banner").textContent = st.kind === "showdown" ? T("SHOWDOWN","摊牌") : "";
+  renderWinPop(st, isWin, winners);
 
   // seats
   for (let i=0;i<n;i++){
@@ -599,7 +673,7 @@ function render(st){
     let hh = "";
     if (s.has_cards || (s.cards && s.is_human)){
       const dim = s.folded ? "dim" : "";
-      hh = s.cards ? s.cards.map(c=>cardHTML(c, dim + (s.winner?" win":""))).join("")
+      hh = s.cards ? s.cards.map(c=>cardHTML(c, dim + (isWin && s.winner && (winCards.has(c) || !winCards.size) ? " win" : ""))).join("")
                    : Array.from({length: st.hole_count || 2}, () => cardHTML(null)).join("");
     }
     const holeEl = el.querySelector(".hole");
@@ -613,6 +687,8 @@ function render(st){
     const bd = el.querySelector(".badge");
     let L = s.last;
     if (s.winner) L = {code:"W", text:`WIN ${fmt(s.winner.amount)}`};
+    else if ((isWin || st.kind === "showdown") && st.hand_names && st.hand_names[i] && !s.folded && !s.out)
+      L = {code:"H", text: st.hand_names[i]};
     if (L && !s.out){ bd.style.display=""; bd.className = "badge "+L.code; bd.textContent = PH(L.text); }
     else bd.style.display = "none";
     // bet in front
@@ -621,8 +697,8 @@ function render(st){
   }
   // dealer button
   if (st.dealer != null){
-    const k = (st.dealer - anchor + n) % n, p = seatPos(k, n), q = towards(p, 0.72);
-    const off = 6 * Math.sign(Math.cos(p.a + Math.PI/2)) || 6;
+    const k = (st.dealer - anchor + n) % n, p = seatPos(k, n), q = towards(p, 0.64);
+    const off = 9 * Math.sign(Math.cos(p.a + Math.PI/2)) || 9;
     $("#dbtn").style.left = (q.x + off*0.6)+"%"; $("#dbtn").style.top = (q.y)+"%"; $("#dbtn").style.display="";
   }
 

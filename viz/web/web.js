@@ -68,7 +68,7 @@
     const f = queue.shift();
     cur = f.state; curFrame = f.state.version; version++;
     if (queue.length < LOW_WATER) fetchMore();
-    if (!cur.request) timer = setTimeout(tick, f.ms / Math.max(speed, 0.05));
+    if (!cur.request) timer = setTimeout(tick, Math.max(f.ms / Math.max(speed, 0.05), f.min || 0));
   }
 
   window.staticApi = async (path, body) => {

@@ -14,7 +14,7 @@ from agents.base import Agent
 from engine.protocol import Action, ActionType
 from engine.tournament import TournamentConfig, run_table
 from agents.registry import LEAD
-from viz.server import BOTS, POINTS, Game, clean_variant
+from viz.server import BOTS, POINTS, MIN_DELAY, Game, clean_variant
 
 
 class _WindowFull(BaseException):
@@ -60,7 +60,7 @@ class _SimGame(Game):
         if i >= self.start_frame:
             st = self.state()
             st["version"] = i
-            self.frames.append({"state": st, "ms": self._ms})
+            self.frames.append({"state": st, "ms": self._ms, "min": MIN_DELAY.get(kind, 0)})
             if len(self.frames) >= self.count:
                 raise _WindowFull
 
