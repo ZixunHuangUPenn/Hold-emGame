@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>No Limit · GTO 学习</title>
+<link rel="icon" type="image/svg+xml" href='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"%3E%3Crect x="6" y="6" width="52" height="52" rx="8" fill="%2310141a"/%3E%3Crect x="12" y="12" width="12" height="12" fill="%23e0603f"/%3E%3Crect x="26" y="12" width="12" height="12" fill="%23e0603f"/%3E%3Crect x="40" y="12" width="12" height="12" fill="%232fbf71"/%3E%3Crect x="12" y="26" width="12" height="12" fill="%23e0603f"/%3E%3Crect x="26" y="26" width="12" height="12" fill="%232fbf71"/%3E%3Crect x="40" y="26" width="12" height="12" fill="%232c4f80"/%3E%3Crect x="12" y="40" width="12" height="12" fill="%232fbf71"/%3E%3Crect x="26" y="40" width="12" height="12" fill="%232c4f80"/%3E%3Crect x="40" y="40" width="12" height="12" fill="%232c4f80"/%3E%3C/svg%3E'>
+<style>
+:root{--bg:#07090c;--panel:#10141a;--panel2:#161b23;--line:#232a35;--text:#e8edf3;--dim:#8a96a6;
+  --gold:#e4b84d;--gold2:#b98a25;--red:#e0484f;--green:#2fbf71;--raise:#e0603f;--allin:#b3183a;--call:#2fbf71;--fold:#2c4f80}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:0 18px;min-height:56px;
+  background:linear-gradient(#11161d,#0b0e13);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#brand{font-weight:800;letter-spacing:.18em;font-size:15px;white-space:nowrap}
+#brand b{color:var(--gold)}
+#views{display:flex;gap:4px;flex:1}
+#views button{background:none;border:0;padding:18px 14px 16px;font-size:13px;letter-spacing:.08em;color:var(--dim);border-bottom:2px solid transparent}
+#views button.on{color:var(--text);border-bottom-color:var(--gold)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-size:12px;letter-spacing:.05em;text-decoration:none;display:inline-block}
+.btn:hover{border-color:#3a4555}
+.btn.gold{background:linear-gradient(var(--gold),var(--gold2));color:#1b1405;border-color:var(--gold2);font-weight:700}
+.view{display:none;padding:18px;max-width:1280px;margin:0 auto}
+.view.on{display:block}
+.cols{display:grid;grid-template-columns:300px minmax(0,1fr) 280px;gap:18px;align-items:start}
+.card2{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.lab{font-size:10.5px;letter-spacing:.14em;color:var(--dim);font-weight:700;margin:12px 0 6px}
+.lab:first-child{margin-top:0}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px}
+.seg button.on{background:#2a3240;color:var(--gold);border-color:#3a4555;font-weight:700}
+.seg button:disabled{opacity:.3;cursor:not-allowed}
+.note{color:var(--dim);font-size:12px;line-height:1.6}
+.legend{display:flex;flex-direction:column;gap:8px}
+.lg{display:flex;align-items:center;gap:8px;font-size:13px}
+.lg i{width:14px;height:14px;border-radius:3px;flex:none}
+.lg b{margin-left:auto;font-variant-numeric:tabular-nums}
+.bigbar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0 4px;background:var(--fold)}
+.bigbar i{display:block;height:100%}
+#hover{min-height:110px}
+.hh{font-size:22px;font-weight:800;letter-spacing:.04em}
+h3{margin:0 0 8px;font-size:15px;letter-spacing:.04em}
+input[type=range]{accent-color:var(--gold);width:100%}
+.mono{font-family:"JetBrains Mono","Consolas",monospace}
+
+/* drill */
+#d-q{display:flex;flex-direction:column;align-items:center;gap:14px}
+#d-table{position:relative;width:min(100%,520px);aspect-ratio:2/1.15}
+#d-table .felt{position:absolute;inset:12% 10%;border-radius:50%/50%;background:radial-gradient(ellipse at 50% 40%,#1f7a4f,#0f4a30 60%,#08301f);
+  border:6px solid #2a1d15;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+#d-table .pot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;font-weight:700;color:#d8f5e5;
+  background:rgba(0,0,0,.4);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.ps{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px}
+.ps .pn{background:linear-gradient(#1d232c,#0f1318);border:1px solid #2b3340;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;letter-spacing:.06em;min-width:52px;text-align:center}
+.ps.hero .pn{border-color:var(--gold);color:var(--gold);box-shadow:0 0 16px rgba(228,184,77,.35)}
+.ps.folded .pn{opacity:.4}
+.ps .ac{font-size:10px;font-weight:800;padding:2px 7px;border-radius:4px;white-space:nowrap}
+.ac.F{background:#3a3f48;color:#aab2bf}.ac.R{background:var(--raise);color:#fff}.ac.C{background:#1d4f86;color:#fff}.ac.A{background:var(--allin);color:#fff}
+#d-cards{display:flex;gap:8px}
+.pc{width:64px;height:90px;border-radius:8px;background:#fbfbf8;color:#121212;position:relative;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.pc.red{color:#d42a33}
+.pc .r{position:absolute;left:8px;top:4px;font-weight:800;font-size:26px}
+.pc .s{position:absolute;right:8px;bottom:4px;font-size:36px}
+#d-title{font-size:16px;font-weight:800;letter-spacing:.04em;text-align:center}
+#d-sub{color:var(--dim);font-size:12.5px;text-align:center;margin-top:-8px}
+#d-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.abtn{min-width:120px;padding:12px 16px;border-radius:10px;border:1px solid transparent;font-weight:800;letter-spacing:.06em;font-size:14px}
+.abtn small{display:block;font-size:10px;opacity:.7;font-weight:600}
+.abtn.f{background:#1d2b44;border-color:#2c4f80;color:#cfe0ff}
+.abtn.c{background:#14492c;border-color:#23804c;color:#c9f5dc}
+.abtn.r{background:#4a2015;border-color:#a3452b;color:#ffd5c7}
+.abtn:disabled{opacity:.35;cursor:default}
+.abtn.pick{outline:2px solid #fff}
+#d-res{min-height:60px;text-align:center}
+.verdict{font-size:20px;font-weight:900;letter-spacing:.08em}
+.v-best{color:var(--green)}.v-ok{color:#9be37a}.v-inacc{color:var(--gold)}.v-wrong{color:var(--red)}
+.stat{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #1a2029}
+.stat b{font-variant-numeric:tabular-nums}
+table.pt{width:100%;border-collapse:collapse;font-size:12px}
+table.pt td,table.pt th{padding:5px 4px;border-bottom:1px solid #1a2029;text-align:right}
+table.pt td:first-child,table.pt th:first-child{text-align:left}
+table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08em}
+#d-hist{max-height:220px;overflow:auto;font-size:12px}
+#d-hist div{padding:4px 0;border-bottom:1px solid #1a2029;display:flex;gap:8px}
+#d-hist .t{color:var(--dim);flex:1}
+
+/* solver */
+.sgrids{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#chart{width:100%;height:170px;display:block;background:#0b0e13;border:1px solid var(--line);border-radius:8px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.kpi div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.kpi small{display:block;font-size:10px;letter-spacing:.14em;color:var(--dim);font-weight:700}
+.kpi b{font-size:18px;font-variant-numeric:tabular-nums}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+
+/* solved trees */
+.dimt{color:var(--dim);font-size:.8em;font-weight:500}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:10px 0 8px}
+.rhead h3{margin:4px 0 0}
+.rhead .seg{flex:none;flex-wrap:nowrap}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;position:relative;scrollbar-width:thin}
+.strip:empty{display:none}
+.stp{flex:none;min-width:74px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:3px}
+.stp.cur{border-color:var(--gold)}
+.stp .sp{background:none;border:0;display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;padding:2px 3px}
+.stp .sp small{color:var(--dim);font-weight:500;white-space:nowrap}
+.stp .sa{border:1px solid transparent;border-left:3px solid var(--c);border-radius:4px;background:#0d1117;font-size:11px;padding:4px 6px;text-align:left;white-space:nowrap;color:var(--dim)}
+.stp .sa:hover{color:var(--text)}
+.stp .sa.on{background:var(--c);color:#fff;font-weight:700}
+.stp.end{font-size:12px;line-height:1.6;padding:8px 10px;justify-content:center;max-width:280px}
+.btn.mini{padding:3px 8px;font-size:11px}
+.gto-grid.sg .gc{cursor:pointer;flex-direction:column;justify-content:space-between}
+.gto-grid.sg .gc em{font-style:normal;font-size:clamp(6px,.78vw,10.5px);font-weight:600;padding:0 3px 2px;opacity:.95}
+.gto-grid.sg .gc.out{background:#12161d}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+details.note{margin-top:12px} details.note summary{cursor:pointer;color:var(--text)}
+#v-postflop textarea,#v-postflop input[type=number]{width:100%;background:#0b0e13;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:7px;font:12px Consolas,monospace}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row2 .lab{display:block;margin:4px 0}
+#p-board{display:flex;gap:6px;margin-bottom:8px}
+.bc{width:38px;height:46px;border-radius:6px;border:1px solid var(--line);background:#0b0e13;display:flex;align-items:center;justify-content:center;font-size:16px}
+#p-deck,.deal{display:grid;grid-template-columns:repeat(13,1fr);gap:2px}
+#p-deck button,.deal button{background:#0b0e13;border:1px solid var(--line);border-radius:3px;padding:4px 0;font-size:11px;font-weight:700;min-width:0}
+#p-deck button.on{background:var(--gold);border-color:var(--gold);color:#1b1405!important}
+.deal button{padding:3px 0;min-width:17px}.deal button:disabled{opacity:.15}
+#p-prog{height:5px;background:#0b0e13;border-radius:3px;margin:10px 0 4px;overflow:hidden}#p-prog i{display:block;height:100%;width:0;background:var(--gold)}
+#p-go:disabled{opacity:.4;cursor:not-allowed}
+
+@media (max-width:1100px){ .cols,.sgrids{grid-template-columns:minmax(0,1fr)!important}
+  /* the chart / question / solver comes first, settings after it */
+  .cols > .card2:nth-child(2){order:-1} }
+@media (max-width:700px){ .view{padding:10px} .kpi{grid-template-columns:repeat(2,1fr)}
+  #top{gap:8px;padding:0 10px max(0px,env(safe-area-inset-top));flex-wrap:nowrap}
+  #brand{font-size:12px;letter-spacing:.1em}
+  #views{gap:0;min-width:0}
+  #views button{padding:16px 7px 14px;font-size:12.5px;white-space:nowrap}
+  #top .btn{padding:6px 8px;flex:none}
+  .backtxt{display:none}
+  .abtn{min-width:0;flex:1}
+  #d-btns{width:100%}
+  .pc{width:54px;height:76px} }
+@media (max-width:520px){ #brand{display:none} #views button{letter-spacing:.02em} }
+</style>
+</head>
+<body>
+<div id="top">
+  <div id="brand">NO <b>LIMIT</b> · GTO</div>
+  <div id="views">
+    <button data-v="ranges" class="on" data-en="Ranges">范围表</button>
+    <button data-v="drill" data-en="Drills">练习</button>
+    <button data-v="postflop" data-en="Postflop">翻后</button>
+    <button data-v="solver" data-en="Push/fold">推或弃</button>
+  </div>
+  <button class="btn langbtn">EN</button>
+  <a class="btn" id="backbtn" href="./" title="返回牌桌">←<span class="backtxt" data-en=" Back to table"> 返回牌桌</span></a>
+</div>
+
+<!-- ============================================================ ranges -->
+<div class="view on" id="v-ranges">
+  <div class="cols">
+    <div class="card2">
+      <div class="lab" data-en="Players at the table">桌上人数</div><div class="seg" id="r-n"></div>
+      <div class="lab" data-en="Stack depth, bb (everyone)">筹码深度 bb（所有人）</div><div class="seg" id="r-depth"></div>
+      <div class="lab" data-en="Jump to a spot">快速跳到场景</div><div class="seg" id="r-kind"></div>
+      <div class="lab" data-en="Your position">你的位置</div><div class="seg" id="r-hero"></div>
+      <div id="r-vsbox"><div class="lab" id="r-vslab"></div><div class="seg" id="r-vs"></div></div>
+      <p class="note" data-en="Or build any line yourself: click an action in the strip and the next player to act appears. Squeezes, cold 4-bets and three-way pots are all there.">也可以自己走任意行动线：点行动条里某个玩家的动作，就会出现下一个要行动的人。挤压加注、冷 4-bet、三人底池都有。</p>
+    </div>
+    <div class="card2">
+      <div class="strip" id="r-strip"></div>
+      <div class="rhead"><h3 id="r-title"></h3><div class="seg" id="r-mode"></div></div>
+      <div id="r-grid"></div>
+    </div>
+    <div class="card2">
+      <div class="lab" data-en="Whole range">整体频率</div>
+      <div class="legend" id="r-legend"></div>
+      <div class="bigbar" id="r-bar"></div>
+      <div class="note" id="r-sum"></div>
+      <div class="lab" data-en="Hand detail">手牌详情</div>
+      <div id="hover" class="note" data-en="Hover over (or tap) a cell.">把鼠标移到（或点）格子上。</div>
+      <div class="lab" data-en="How to read it">怎么读</div>
+      <p class="note" data-en='Suited hands above the diagonal, offsuit below. Colours show how often each action is taken; the filled height is how much of the hand reaches this spot. EV is in big blinds <b>compared with folding now</b> (folding = 0).'>对角线上方是同花，下方是不同花。颜色是每个动作的频率；填充高度是这手牌有多少会走到这里。
+        EV 以大盲为单位，<b>和现在弃牌相比</b>（弃牌 = 0）。</p>
+      <details class="note"><summary data-en="How it was solved, and its limits">怎么算的，有哪些局限</summary>
+      <p data-en='Our own solver (solver/): discounted CFR on the full preflop tree with 169 hand classes, no ante, chip EV (no ICM). Pots may go three-way. The value of seeing a flop comes from heads-up postflop solves on thousands of sampled boards with the actual ranges, where similar hands share a strategy and there is one bet size per street plus all-in; depths between 8, 11, 15, 25, 50, 100 and 200bb interpolate those values. Limits: one raise size per spot, only the small blind limps, three-way pots are an approximation, seats not yet in the pot fold to a 4-bet or a squeeze, and card removal is counted pair by pair. Expect close to, not equal to, a commercial solver. Known leanings at deeper stacks: opening ranges are a little tight, and small and middle pairs fold too much from early seats.'>自己写的求解器（solver/）：对完整翻前博弈树跑折扣 CFR，169 类手牌，无前注，按筹码 EV（不含 ICM），最多三人看翻牌。
+        "看到翻牌值多少"来自几千个抽样公共牌面上、用真实范围做的单挑翻后求解：相近的牌共用策略，每条街一种下注尺寸加全下；8、11、15、25、50、100、200bb 之间的深度用插值。
+        局限：每个场景只有一种加注尺寸；只有小盲能平跟入池；三人底池是近似；面对 4-bet 或挤压加注时，还没入池的人一律弃牌；阻断牌按两两计算。和商业 solver 接近但不相同。已知偏差（深筹码时）：开池范围略紧，前位的中小口袋对弃得偏多。</p>
+      <p id="r-quality"></p></details>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ drill -->
+<div class="view" id="v-drill">
+  <div class="cols">
+    <div class="card2">
+      <div class="lab" data-en="Spots to drill">练习哪些场景</div><div class="seg" id="d-kinds"></div>
+      <div class="lab" data-en="Table">桌型</div><div class="seg" id="d-n"></div>
+      <div class="lab" data-en="Stack depths">筹码深度</div><div class="seg" id="d-depth"></div>
+      <div class="lab" data-en="Only these positions (none = all)">只练这些位置（不选 = 全部）</div><div class="seg" id="d-pos"></div>
+      <div class="lab" data-en="Score">成绩</div>
+      <div class="stat"><span data-en="Answered">做题数</span><b id="d-count">0</b></div>
+      <div class="stat"><span data-en="Accuracy (best + OK)">正确率（最佳 + 可以）</span><b id="d-acc">–</b></div>
+      <div class="stat"><span data-en="Average EV loss">平均 EV 损失</span><b id="d-loss">–</b></div>
+      <div class="stat"><span data-en="Current streak">当前连对</span><b id="d-streak">0</b></div>
+      <div class="stat"><span data-en="Best streak">最长连对</span><b id="d-best">0</b></div>
+      <div class="lab" data-en="By position">按位置</div>
+      <table class="pt" id="d-bypos"></table>
+      <div style="margin-top:10px"><button class="btn" id="d-reset" data-en="Reset score">清空成绩</button></div>
+    </div>
+    <div class="card2">
+      <div id="d-q">
+        <div id="d-title"></div>
+        <div id="d-sub"></div>
+        <div id="d-table"></div>
+        <div id="d-cards"></div>
+        <div id="d-btns"></div>
+        <div id="d-res"></div>
+        <div id="d-grid" style="width:100%;max-width:560px"></div>
+      </div>
+    </div>
+    <div class="card2">
+      <div class="lab" data-en="Keys">快捷键</div>
+      <p class="note" data-en='<b>F</b> fold · <b>C</b> call / check · <b>R</b> raise · <b>A</b> all-in · <b>Space</b> next'><b>F</b> 弃牌 · <b>C</b> 跟注 / 过牌 · <b>R</b> 加注 · <b>A</b> 全下 · <b>空格</b> 下一题</p>
+      <div class="lab" data-en="Grading">评分</div>
+      <p class="note" data-en='Graded by how much EV you give up against the best action. <span class="v-best">Best</span>: the action GTO uses most. <span class="v-ok">OK</span>: GTO mixes it in (25%+), or it costs under 0.02bb. <span class="v-inacc">Inaccuracy</span>: costs under 0.12bb. <span class="v-wrong">Mistake</span>: costs more.'>按"比最佳动作少赚多少 EV"评分。<span class="v-best">最佳</span>：GTO 最常用的动作。<span class="v-ok">可以</span>：GTO 有 25% 以上会这么做，或只损失不到 0.02bb。
+        <span class="v-inacc">不精确</span>：损失不到 0.12bb。<span class="v-wrong">错误</span>：损失更多。</p>
+      <div class="lab" data-en="Recent">最近</div>
+      <div id="d-hist"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ postflop -->
+<div class="view" id="v-postflop">
+  <div class="cols">
+    <div class="card2">
+      <div class="lab" data-en="Ranges (heads-up)">范围（单挑）</div>
+      <div class="note" id="p-src"></div>
+      <div class="seg" id="p-preset" style="margin-top:6px"></div>
+      <details class="note" style="margin-top:8px"><summary data-en="Type your own ranges">自己输入范围</summary>
+        <div data-en="Out of position">不利位置（先行动）</div><textarea id="p-oop" rows="2" placeholder="22+,A2s+,KTo+,T9s@50"></textarea>
+        <div data-en="In position">有利位置（后行动）</div><textarea id="p-ip" rows="2" placeholder="77+,AJs+,AQo+"></textarea></details>
+      <div class="row2"><label><span class="lab" data-en="Pot (bb)">底池 bb</span><input type="number" id="p-pot" min="1" step="0.5"></label>
+        <label><span class="lab" data-en="Stack behind (bb)">剩余筹码 bb</span><input type="number" id="p-stack" min="0.5" step="0.5"></label></div>
+      <div class="lab"><span data-en="Board">公共牌</span> <button class="btn mini" id="p-rand" data-en="Random flop">随机翻牌</button> <button class="btn mini" id="p-clear" data-en="Clear">清空</button></div>
+      <div id="p-board"></div>
+      <div id="p-deck"></div>
+      <div class="lab" data-en="Bet sizes">下注尺寸</div><div class="seg" id="p-bets"></div>
+      <div class="lab" data-en="Time limit">求解时间上限</div><div class="seg" id="p-time"></div>
+      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn gold" id="p-go" style="flex:1"></button></div>
+      <div id="p-prog"><i></i></div><div class="note" id="p-stat"></div>
+    </div>
+    <div class="card2">
+      <div class="strip" id="p-strip"></div>
+      <div class="rhead"><h3 id="p-title"></h3><div class="seg" id="p-mode"></div></div>
+      <div id="p-grid"></div>
+    </div>
+    <div class="card2">
+      <div class="lab" data-en="Whole range">整体频率</div>
+      <div class="legend" id="p-legend"></div><div class="bigbar" id="p-bar"></div><div class="note" id="p-sum"></div>
+      <div class="lab" data-en="Hand detail (every combo)">手牌详情（每个花色组合）</div>
+      <div id="p-hover" class="note"></div>
+      <details class="note"><summary data-en="How exact is it?">有多准？</summary><p data-en='<b>River and turn</b>: solved for every combo, and the exploitability shown is measured (the share of the pot a perfect opponent could gain). <b>Flop</b>: every combo has its own flop strategy, but turn and river play is shared between similar hands and sampled, so exploitability is not measured and frequencies wobble by a few points. Deal the turn and it is solved again from the ranges that got there. Everything runs on your device.'><b>河牌和转牌</b>：每个组合单独求解，显示的可剥削度是真实测出来的（完美对手能多赢底池的百分之几）。
+        <b>翻牌</b>：每个组合有自己的翻牌策略，但后面两条街由相近的牌共用策略并随机抽样，所以不测可剥削度，频率会有几个百分点的波动。发出转牌后，会用实际走到那里的范围重新求解。全部在你的设备上运算。</p></details>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ solver -->
+<div class="view" id="v-solver">
+  <div class="cols" style="grid-template-columns:300px minmax(0,1fr)">
+    <div class="card2">
+      <h3 data-en="Heads-up push/fold: SB vs BB">单挑推或弃：小盲 vs 大盲</h3>
+      <p class="note" data-en='The SB can only shove or fold, the BB can only call or fold. It is the simplest complete poker game, and your browser solves it to a Nash equilibrium in seconds.'>小盲只能全下或弃牌，大盲只能跟注或弃牌。这是最简单的完整扑克博弈，可以在浏览器里几秒钟解到纳什均衡。</p>
+      <div class="lab"><span data-en="Effective stack">有效筹码</span> <span id="s-stackv" class="mono"></span></div>
+      <input type="range" id="s-stack" min="2" max="25" step="0.5" value="10">
+      <div class="lab" data-en="How it solves: fictitious play">它是怎么解的：虚拟对局（Fictitious Play）</div>
+      <ol class="note" style="padding-left:18px;margin:0" data-en='<li>Both players start at "shove / call 50% with every hand".</li><li>Each iteration the SB best-responds to the BB's <b>average strategy so far</b>: for each hand, compare the EV of shoving with losing 0.5bb by folding.</li><li>Same for the BB: compare the EV of calling (equity against the SB's average shoving range) with losing 1bb by folding.</li><li>The best response is averaged into the history. The averages converge to a Nash equilibrium: neither player can gain by changing strategy alone.</li>'>
+        <li>两边都从"每手牌 50% 全下 / 跟注"开始。</li>
+        <li>每一轮，小盲对大盲<b>到目前为止的平均策略</b>求最佳应对：每手牌比较"全下的期望值"和"弃牌损失 0.5bb"。</li>
+        <li>大盲也一样：每手牌比较"跟注的期望值"（对小盲的平均全下范围的胜率）和"弃牌损失 1bb"。</li>
+        <li>把这次的最佳应对平均进历史策略里。平均策略会收敛到纳什均衡：谁都没法再单方面改策略赚钱。</li>
+      </ol>
+      <p class="note" data-en='<b>Exploitability</b>: how many bb per hand a best responder who knows the other strategy wins on average. Zero means equilibrium. Equities come from a 169×169 hand-vs-hand table (250,000 random boards, with card removal).'><b>可剥削度</b>：知道对方策略的最佳应对者，平均每手能多赢多少 bb。降到 0 就是均衡。
+        胜率来自 169×169 手牌对抗表（25 万个随机公共牌面，考虑了牌的阻断）。</p>
+      <div class="lab" data-en="Click a cell">点格子</div>
+      <div id="s-cell" class="note" data-en="Click any hand to see its EV at the current iteration.">点任意手牌，看它在当前迭代里的期望值。</div>
+    </div>
+    <div class="card2">
+      <div class="ctl">
+        <button class="btn gold" id="s-run">开始求解</button>
+        <button class="btn" id="s-step" data-en="Step">单步</button>
+        <button class="btn" id="s-reset" data-en="Reset">重置</button>
+        <span class="note" data-en="Speed">速度</span>
+        <div class="seg" id="s-speed"></div>
+      </div>
+      <div class="kpi">
+        <div><small data-en="Iteration">迭代</small><b id="k-t">0</b></div>
+        <div><small data-en="Exploitability bb/hand">可剥削度 bb/手</small><b id="k-ex">–</b></div>
+        <div><small data-en="SB shoves">小盲全下</small><b id="k-push">–</b></div>
+        <div><small data-en="BB calls">大盲跟注</small><b id="k-call">–</b></div>
+      </div>
+      <canvas id="chart"></canvas>
+      <div class="sgrids" style="margin-top:14px">
+        <div><div class="lab" data-en="SB: shove / fold">小盲：全下 / 弃牌</div><div id="s-gpush"></div></div>
+        <div><div class="lab" data-en="BB vs shove: call / fold">大盲：面对全下 跟注 / 弃牌</div><div id="s-gcall"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="gto.js"></script>
+<script src="gto_tree.js"></script>
+<script src="core.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const G = window.GTO;
+const t = (zh, en) => G.tx(zh, en);
+I18N.onChange(() => location.reload());
+// Back to the table without reloading it: inside the table page's overlay, ask it to close;
+// in a tab the table opened, close the tab; only otherwise navigate to the table.
+document.getElementById("backbtn").addEventListener("click", e => {
+  if (window.parent !== window){ e.preventDefault(); window.parent.postMessage({type: "gto-close"}, "*"); return; }
+  if (window.opener && !window.opener.closed){ e.preventDefault(); window.close(); }
+});   // everything here is rebuilt from saved settings
+document.title = t("No Limit · GTO 学习", "No Limit · GTO Trainer");
+document.head.insertAdjacentHTML("beforeend", `<style>${G.GRID_CSS}</style>`);
+const pct = (x, d=1) => (x * 100).toFixed(d) + "%";
+const SUIT = {s:"♠",h:"♥",d:"♦",c:"♣"};
+const store = {get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k)) ?? d}catch(e){return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const eqReady = G.loadEquity("hu_equity.json");
+
+function seg(el, items, val, cb, disabled){
+  el.innerHTML = items.map(([v,t]) => `<button data-v="${v}" ${disabled&&disabled(v)?"disabled":""}>${t}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v == val); b.onclick = () => cb(b.dataset.v); });
+}
+function multiSeg(el, items, set, cb){
+  el.innerHTML = items.map(([v,t]) => `<button data-v="${v}">${t}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => { b.classList.toggle("on", set.has(b.dataset.v)); b.onclick = () => cb(b.dataset.v); });
+}
+
+// ------------------------------------------------------------ views
+let view = location.hash.slice(1) || "ranges";
+function showView(v){
+  view = ["ranges","drill","postflop","solver"].includes(v) ? v : "ranges";
+  document.querySelectorAll("#views button").forEach(b => b.classList.toggle("on", b.dataset.v === view));
+  document.querySelectorAll(".view").forEach(el => el.classList.toggle("on", el.id === "v-" + view));
+  history.replaceState(null, "", "#" + view);
+  if (view === "drill" && !Q) nextQuestion();
+  if (view === "postflop"){ drawPost(); if (!PS.oop) preset(0); }
+  if (view === "solver") drawSolver();
+}
+document.querySelectorAll("#views button").forEach(b => b.onclick = () => showView(b.dataset.v));
+
+// ------------------------------------------------------------ shared pieces for solved spots
+const GT = window.GTree, COMB = G.HANDS.map(G.COMBOS);
+const sgn = x => (x > 0.004 ? "+" : "") + x.toFixed(2);
+const fsz = x => Math.abs(x) < 9.95 ? x.toFixed(2) : x.toFixed(1);
+// cell(i) -> {reach 0..1, parts:[[color, share]], sub}
+function solvedGrid(cell, opts = {}){
+  let h = `<div class="gto-grid sg ${opts.cls || ""}">`;
+  G.HANDS.forEach((name, i) => {
+    const c = cell(i), hl = name === opts.highlight ? " hl" : "";
+    if (!c || c.reach < 0.005){ h += `<div class="gc out${hl}" data-i="${i}"><span>${name}</span></div>`; return; }
+    let at = 0; const stops = c.parts.filter(p => p[1] > 0.002).map(([col, f]) => { const a = at; at += f * 100; return `${col} ${a.toFixed(1)}% ${at.toFixed(1)}%`; });
+    const ht = Math.max(8, Math.min(100, c.reach * 100));
+    h += `<div class="gc${hl}" data-i="${i}" style="background:linear-gradient(90deg,${stops.join(",")}) bottom/100% ${ht.toFixed(0)}% no-repeat #1a2029"><span>${name}</span>${c.sub ? `<em>${c.sub}</em>` : ""}</div>`;
+  });
+  return h + "</div>";
+}
+const heat = (x, max) => { const k = Math.max(-1, Math.min(1, x / max)); return k >= 0 ? `hsl(${45 + 95 * k} 60% ${30 + 8 * k}%)` : `hsl(${45 + 45 * k} 65% 32%)`; };
+function legend(elL, elB, acts, mix){
+  const rows = acts.map((a, k) => [a, mix[k]]).reverse();
+  $(elL).innerHTML = rows.map(([a, m]) => `<div class="lg"><i style="background:${a.color}"></i>${a.label}<b>${pct(m)}</b></div>`).join("");
+  $(elB).innerHTML = rows.map(([a, m]) => `<i style="width:${m * 100}%;background:${a.color}"></i>`).join("");
+}
+function onCells(el, fn){ $(el).querySelectorAll(".gc").forEach(c => { c.onmouseenter = c.onclick = () => fn(+c.dataset.i); }); }
+// the line so far: one box per decision; clicking an action rewrites the line from there
+function strip(el, steps, end, pick, cut){
+  const box = $(el);
+  box.innerHTML = steps.map((s, k) => `<div class="stp ${s.chosen == null ? "cur" : ""}"><button class="sp" data-k="${k}">${s.who}<small>${s.info || ""}</small></button>` +
+    s.acts.map((a, j) => `<button class="sa ${s.chosen === j ? "on" : ""}" data-k="${k}" data-j="${j}" style="--c:${a.color}">${a.label}</button>`).join("") + `</div>`).join("") + (end ? `<div class="stp end">${end}</div>` : "");
+  box.querySelectorAll(".sa").forEach(b => b.onclick = () => pick(+b.dataset.k, +b.dataset.j));
+  box.querySelectorAll(".sp").forEach(b => b.onclick = () => cut(+b.dataset.k));
+  const c = box.lastElementChild; if (c) box.scrollLeft = Math.max(0, c.offsetLeft + c.offsetWidth - box.clientWidth + 12);
+}
+const colored = st => st.acts.map(a => ({...a, color: GT.color(a)}));
+const DEPTHS = () => GT.depths().map(d => [d, d]);
+const TABLES = [[8,8],[7,7],[6,6],[5,5],[4,4],[3,3],[2,t("单挑","HU")]];
+const seatNames = n => GT.POS.slice(8 - n);
+const defaultDepth = () => GT.depths().includes(100) ? 100 : GT.depths()[GT.depths().length - 1];
+
+// ------------------------------------------------------------ ranges view
+const KINDS = [["rfi",t("首先入池","First in")],["vsopen",t("面对开池","vs open")],["vs3bet",t("面对 3-bet","vs 3-bet")],["vs4bet",t("面对 4-bet","vs 4-bet")]];
+const RS = Object.assign({n:8, depth:100, kind:"rfi", hero:"CO", vs:"HJ", path:null, mode:"f"}, store.get("gto-explore", {}));
+function validHero(){ const P = seatNames(RS.n); return RS.kind === "rfi" || RS.kind === "vs3bet" ? P.slice(0, -1) : P.slice(1); }
+function validVs(){ const P = seatNames(RS.n), hi = P.indexOf(RS.hero); return RS.kind === "rfi" ? [] : RS.kind === "vs3bet" ? P.slice(hi + 1) : P.slice(0, hi); }
+async function drawRanges(){
+  const P = seatNames(RS.n);
+  if (!GT.depths().includes(+RS.depth)){ RS.depth = defaultDepth(); RS.path = null; }
+  if (!validHero().includes(RS.hero)){ const v = validHero(); RS.hero = v[Math.min(v.length - 1, 3)]; }
+  const vs = validVs(); if (vs.length && !vs.includes(RS.vs)) RS.vs = vs[vs.length - 1];
+  store.set("gto-explore", RS);
+  const jump = () => { RS.path = null; drawRanges(); };
+  seg($("#r-n"), TABLES, RS.n, v => { RS.n = +v; jump(); });
+  seg($("#r-depth"), DEPTHS(), RS.depth, v => { RS.depth = +v; jump(); });
+  seg($("#r-kind"), KINDS, RS.path ? "" : RS.kind, v => { RS.kind = v; jump(); });
+  seg($("#r-hero"), P.map(p => [p, p]), RS.path ? "" : RS.hero, v => { RS.hero = v; jump(); }, p => !validHero().includes(p));
+  $("#r-vsbox").style.display = vs.length ? "" : "none";
+  $("#r-vslab").textContent = RS.kind === "vs3bet" ? t("谁 3-bet 你","Who 3-bet you") : RS.kind === "vs4bet" ? t("谁开池（又 4-bet 你）","Who opened (and 4-bet you)") : t("谁开的池","Who opened");
+  seg($("#r-vs"), vs.map(p => [p, p]), RS.path ? "" : RS.vs, v => { RS.vs = v; jump(); });
+  seg($("#r-mode"), [["f",t("策略","Strategy")],["ev","EV"]], RS.mode, v => { RS.mode = v; drawRanges(); });
+  let T = GT.loaded(+RS.depth);
+  if (!T){
+    $("#r-grid").innerHTML = `<p class="note">${t("加载中…","Loading…")}</p>`;
+    const want = RS.depth;
+    try { T = await GT.load(+RS.depth); } catch (e){ $("#r-grid").innerHTML = `<p class="note">${t("范围数据加载失败，请检查网络后刷新。","Could not load the ranges. Check the connection and reload.")}</p>`; return; }
+    if (want !== RS.depth) return;
+  }
+  const W = GT.walk(T, RS.n, RS.path || GT.spot(RS.kind, RS.hero, RS.vs)), path = W.steps.map(s => s.chosen).filter(c => c !== null);
+  const st = W.steps[W.steps.length - 1];
+  let end = "";
+  if (W.end){
+    const E = W.end, who = (E.live || []).map(s => GT.POS[s]).join(" vs ");
+    end = E.type === "win" ? t(`${GT.POS[E.seat]} 赢下底池`, `${GT.POS[E.seat]} wins the pot`)
+      : E.type === "rare" ? t("这条线在均衡里几乎不出现（不到十万分之一），没有保存。", "This line almost never happens at equilibrium (under 1 in 100,000), so it is not stored.")
+      : E.type === "allin" ? t(`全下摊牌：${who} · 底池 ${GT.num(E.pot)}bb`, `All-in: ${who} · pot ${GT.num(E.pot)}bb`)
+      : t(`看翻牌：${who} · 底池 ${GT.num(E.pot)}bb · 剩余 ${GT.num(E.stack)}bb`, `Flop: ${who} · pot ${GT.num(E.pot)}bb · ${GT.num(E.stack)}bb behind`) +
+        (E.live.length === 2 && E.stack > 0.5 ? `<br><button class="btn gold mini" id="r-post">${t("用翻后求解器 →","Solve postflop →")}</button>` : "");
+  }
+  strip("#r-strip", W.steps.map(s => ({who: GT.POS[s.seat], info: GT.num(RS.depth - s.put[s.seat]), chosen: s.chosen, acts: colored(s)})), end,
+    (k, j) => { RS.path = [...path.slice(0, k), j]; drawRanges(); }, k => { RS.path = path.slice(0, k); drawRanges(); });
+  if ($("#r-post")) $("#r-post").onclick = () => { sendToPostflop(W, RS.depth); showView("postflop"); };
+  // a finished line keeps showing its last decision
+  const acts = colored(st), raw = GT.totals(st, COMB);
+  const missing = !RS.path && (W.end || GT.POS[st.seat] !== RS.hero);
+  $("#r-title").innerHTML = `${GT.POS[st.seat]} <span class="mono dimt">${RS.depth}bb · ${t("底池","pot")} ${GT.num(st.pot)}</span>` + (missing ? `<div class="note">${t("这个深度下走不到所选场景（前面的加注已经是全下，或几乎不会发生），显示的是最后一个决策。","At this depth the line does not reach the chosen spot (an earlier raise is already all-in, or it almost never happens); showing the last decision.")}</div>` : "");
+  const evOf = i => acts.reduce((s, a, k) => s + st.v.f(k, i) * st.v.ev(k, i), 0);
+  $("#r-grid").innerHTML = solvedGrid(i => {
+    const ev = evOf(i);
+    return {reach: st.reach[i], parts: RS.mode === "ev" ? [[heat(ev, 2.5), 1]] : acts.map((a, k) => [a.color, st.v.f(k, i)]).reverse(), sub: RS.mode === "ev" ? fsz(ev) : ""};
+  });
+  legend("#r-legend", "#r-bar", acts, raw.mix);
+  $("#r-sum").innerHTML = t(`范围 ${raw.combos.toFixed(0)} 个组合（${pct(raw.combos / 1326)}），平均 EV ${sgn(raw.avg)}bb`, `${raw.combos.toFixed(0)} combos (${pct(raw.combos / 1326)} of hands), average EV ${sgn(raw.avg)}bb`);
+  $("#r-quality").textContent = t(`这一组解里，任何一个玩家单独改成最佳应对，每手最多多赢 ${Math.max(...st.game.gain).toFixed(3)}bb（在上述翻后估值模型之内测得）。`, `In this solution no single player gains more than ${Math.max(...st.game.gain).toFixed(3)}bb per hand by switching to a best response (measured inside the postflop value model above).`);
+  onCells("#r-grid", i => {
+    const best = Math.max(...acts.map((a, k) => st.v.ev(k, i)));
+    $("#hover").innerHTML = `<div class="hh">${G.HANDS[i]}</div>` + (st.reach[i] < 0.005 ? `<div>${t("按 GTO 走不到这里（之前就弃掉了）。假如拿着它：","Never gets here at equilibrium. If you did hold it:")}</div>`
+      : st.reach[i] < 0.995 ? `<div>${t(`${pct(st.reach[i],0)} 会走到这里`,`${pct(st.reach[i],0)} of it reaches this spot`)}</div>` : "") +
+      `<table class="pt"><tr><th>${t("动作","Action")}</th><th>${t("频率","Freq")}</th><th>EV</th></tr>` + acts.map((a, k) => [a, k]).reverse().map(([a, k]) =>
+        `<tr><td><i class="dot" style="background:${a.color}"></i>${a.label}</td><td>${pct(st.v.f(k, i), 0)}</td><td class="${st.v.ev(k, i) >= best - 0.005 ? "v-best" : ""}">${sgn(st.v.ev(k, i))}</td></tr>`).join("") + `</table>`;
+  });
+}
+
+// ------------------------------------------------------------ drill view
+const CATS = [["rfi",t("首先入池","First in")],["vsopen",t("面对开池","vs open")],["squeeze",t("开池后有人跟注","Open + caller")],["limp",t("平跟底池","Limped pots")],["vs3bet",t("面对 3-bet","vs 3-bet")],["vs4bet",t("面对 4-bet+","vs 4-bet+")],["cold",t("冷对开池 + 3-bet","Cold vs 3-bet")],["jam",t("面对全下","Facing all-in")]];
+const DS = Object.assign({cats:["rfi","vsopen","vs3bet"], n:8, pos:[], depths:[100]}, store.get("gto-drill2-cfg", {}));
+const REC0 = () => ({count:0, good:0, streak:0, best:0, loss:0, byPos:{}, hist:[]});
+let REC = store.get("gto-drill2-rec", REC0()), Q = null;
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+function category(s){
+  const P = s.seat;
+  if (s.raises && s.cur >= s.S - 0.01) return "jam";
+  if (s.limp && s.raises < 2) return "limp";
+  if (s.raises === 0) return "rfi";
+  if (s.raises === 1) return s.live.filter(x => x !== P && s.put[x] === s.cur).length > 1 ? "squeeze" : "vsopen";
+  return s.raises > 2 ? "vs4bet" : s.put[P] > (P === 7 ? 1 : P === 6 ? 0.5 : 0) ? "vs3bet" : "cold";   // cold = no chips in by choice
+}
+function drawDrillCfg(){
+  store.set("gto-drill2-cfg", DS);
+  const flip = (key, v) => { const s = new Set(DS[key]); s.has(v) ? s.delete(v) : s.add(v); if (s.size || key === "pos") DS[key] = [...s]; drawDrillCfg(); nextQuestion(); };
+  multiSeg($("#d-kinds"), CATS, new Set(DS.cats), v => flip("cats", v));
+  seg($("#d-n"), TABLES, DS.n, v => { DS.n = +v; DS.pos = DS.pos.filter(p => seatNames(DS.n).includes(p)); drawDrillCfg(); nextQuestion(); });
+  DS.depths = DS.depths.map(Number).filter(d => GT.depths().includes(d)); if (!DS.depths.length) DS.depths = [defaultDepth()];
+  multiSeg($("#d-depth"), DEPTHS(), new Set(DS.depths.map(String)), v => flip("depths", +v));
+  multiSeg($("#d-pos"), seatNames(DS.n).map(p=>[p,p]), new Set(DS.pos), v => flip("pos", v));
+}
+function drawRec(){
+  $("#d-count").textContent = REC.count;
+  $("#d-acc").textContent = REC.count ? pct(REC.good/REC.count, 0) : "–";
+  $("#d-loss").textContent = REC.count ? (REC.loss/REC.count).toFixed(3) + " bb" : "–";
+  $("#d-streak").textContent = REC.streak; $("#d-best").textContent = REC.best;
+  const rows = GT.POS.filter(p => REC.byPos[p]);
+  $("#d-bypos").innerHTML = `<tr><th>${t("位置","Position")}</th><th>${t("题数","Answered")}</th><th>${t("正确率","Accuracy")}</th><th>${t("EV 损失","EV loss")}</th></tr>` +
+    (rows.length ? rows.map(p => `<tr><td>${p}</td><td>${REC.byPos[p][1]}</td><td>${pct(REC.byPos[p][0]/REC.byPos[p][1],0)}</td><td>${(REC.byPos[p][2]/REC.byPos[p][1]).toFixed(2)}</td></tr>`).join("") : `<tr><td colspan="4" style="text-align:left;color:var(--dim)">${t("还没有记录","Nothing yet")}</td></tr>`);
+  $("#d-hist").innerHTML = REC.hist.slice().reverse().map(h => `<div><span class="v-${h.g}">●</span><b>${h.hand}</b><span class="t">${h.title}</span><span>${h.act}</span></div>`).join("");
+}
+$("#d-reset").onclick = () => { REC = REC0(); store.set("gto-drill2-rec", REC); drawRec(); };
+
+// Play the solved strategies forward at random, with more action than normal, until a wanted decision comes up.
+function randomSpot(T){
+  for (let tries = 0; tries < 400; tries++){
+    const cat = rnd(DS.cats), hero = rnd(DS.pos.length ? DS.pos : seatNames(DS.n));
+    let hit = null;
+    const W = GT.walk(T, DS.n, s => {
+      s.S = T.S;
+      const tot = GT.totals(s, COMB);
+      if (tot.combos < 0.4) return null;
+      if (GT.POS[s.seat] === hero && category(s) === cat){ hit = s; return null; }
+      const w = s.acts.map((a, k) => tot.mix[k] * (a.code !== "F" ? 1 : (cat === "rfi" || cat === "limp") && s.raises === 0 ? 50 : 0.3) + (tot.mix[k] > 0.003 && a.code !== "F" ? 0.04 : 0));
+      let x = Math.random() * w.reduce((a, b) => a + b, 0);
+      for (let k = 0; k < w.length; k++){ x -= w[k]; if (x <= 0) return k; }
+      return w.length - 1;
+    });
+    if (hit) return {W, s: hit, cat};
+  }
+  return null;
+}
+// hands that reach the spot, close decisions more often
+function randomHand(s){
+  const w = G.HANDS.map((h, i) => {
+    if (s.reach[i] < 0.03) return 0;
+    const e = s.acts.map((a, k) => s.v.ev(k, i)).sort((a, b) => b - a), gap = e[0] - e[1];
+    return COMB[i] * s.reach[i] * (0.02 + Math.exp(-gap / 0.15));
+  });
+  let x = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < 169; i++){ x -= w[i]; if (x <= 0 && w[i]) return i; }
+  return Math.max(0, w.findIndex(x => x > 0));
+}
+function cardsFor(h){
+  const S = "shdc", a = Math.floor(Math.random()*4);
+  let b = Math.floor(Math.random()*3); if (b >= a) b++;
+  return h[2] === "s" ? [h[0]+S[a], h[1]+S[a]] : [h[0]+S[a], h[1]+S[b]];
+}
+function tableHTML({W, s}, S){
+  const P = seatNames(DS.n), n = P.length, hi = P.indexOf(GT.POS[s.seat]), act = {};
+  for (const x of W.steps){
+    if (x.chosen !== null){ const a = x.acts[x.chosen]; act[GT.POS[x.seat]] = [a.code, a.label]; }
+    (x.after || []).forEach(f => act[GT.POS[f]] = ["F", t("弃牌","Fold")]);
+  }
+  let h = `<div class="felt"></div><div class="pot">${t("底池","Pot")} ${GT.num(s.pot)}bb · ${t("筹码","stacks")} ${S}bb</div>`;
+  for (let k = 0; k < n; k++){
+    const i = (hi + k) % n, a = Math.PI/2 + k * 2*Math.PI/n, x = 50 + 40*Math.cos(a), y = 50 + 40*Math.sin(a), p = P[i], ac = act[p];
+    h += `<div class="ps ${!k?"hero":""} ${ac&&ac[0]==="F"?"folded":""}" style="left:${x}%;top:${y}%"><div class="pn">${p}</div>${ac ? `<div class="ac ${ac[0] === "X" ? "C" : ac[0]}">${ac[1]}</div>` : ""}</div>`;
+  }
+  return h;
+}
+let qToken = 0;
+async function nextQuestion(){
+  const tok = ++qToken, d = rnd(DS.depths);
+  if (!GT.loaded(d)) $("#d-title").textContent = t("加载中…","Loading…");
+  let T; try { T = await GT.load(d); } catch (e){ $("#d-title").textContent = t("范围数据加载失败","Could not load the ranges"); return; }
+  if (tok !== qToken) return;
+  const R = randomSpot(T);
+  $("#d-res").innerHTML = ""; $("#d-grid").innerHTML = "";
+  if (!R){
+    Q = null; $("#d-title").textContent = t("这些条件下没有题目，换一下场景、位置或深度。","No spots match. Change the spots, positions or depth.");
+    $("#d-sub").textContent = ""; $("#d-table").innerHTML = $("#d-cards").innerHTML = $("#d-btns").innerHTML = ""; return;
+  }
+  const i = randomHand(R.s), hand = G.HANDS[i];
+  Q = {...R, i, hand, d, cards: cardsFor(hand), answered: false, title: `${GT.POS[R.s.seat]} · ${CATS.find(c => c[0] === R.cat)[1]} · ${d}bb`};
+  $("#d-title").textContent = Q.title;
+  $("#d-sub").textContent = R.W.steps.filter(x => x.chosen !== null && x.acts[x.chosen].code !== "F").map(x => `${GT.POS[x.seat]} ${x.acts[x.chosen].label}`).join(" → ") || t("前面都弃牌了","Folded to you");
+  $("#d-table").innerHTML = tableHTML(R, d);
+  $("#d-cards").innerHTML = Q.cards.map(c => `<div class="pc ${"hd".includes(c[1])?"red":""}"><span class="r">${c[0]==="T"?"10":c[0]}</span><span class="s">${SUIT[c[1]]}</span></div>`).join("");
+  const cls = {F:"f", X:"c", C:"c", R:"r", A:"r"};
+  $("#d-btns").innerHTML = R.s.acts.map((a, k) => `<button class="abtn ${cls[a.code]}" data-k="${k}">${a.label}<small>${a.code === "X" ? "C" : a.code}</small></button>`).join("");
+  $("#d-btns").querySelectorAll("button").forEach(b => b.onclick = () => answer(+b.dataset.k));
+}
+function answer(k){
+  if (!Q || Q.answered) return;
+  Q.answered = true;
+  const s = Q.s, i = Q.i, ev = s.acts.map((a, j) => s.v.ev(j, i)), f = s.acts.map((a, j) => s.v.f(j, i));
+  const g = G.grade({r: f[k], c: Math.max(...f), f: 0, ev: {r: ev[k], c: Math.max(...ev)}}, "r");
+  const loss = Math.max(0, g.loss), good = g.code === "best" || g.code === "ok", me = GT.POS[s.seat];
+  REC.count++; if (good) REC.good++; else REC.loss += loss;
+  REC.streak = good ? REC.streak + 1 : 0; REC.best = Math.max(REC.best, REC.streak);
+  const bp = REC.byPos[me] || [0,0,0]; bp[0] += good ? 1 : 0; bp[1]++; bp[2] += good ? 0 : loss; REC.byPos[me] = bp;
+  REC.hist.push({hand: Q.hand, title: Q.title, act: s.acts[k].label, g: g.code}); REC.hist = REC.hist.slice(-40);
+  store.set("gto-drill2-rec", REC);
+  $("#d-btns").querySelectorAll("button").forEach(b => { b.disabled = true; b.classList.toggle("pick", +b.dataset.k === k); });
+  const A = colored(s);
+  $("#d-res").innerHTML = `<div class="verdict v-${g.code}">${g.text}</div>
+    <table class="pt" style="max-width:360px;margin:6px auto"><tr><th>${Q.hand}</th><th>${t("GTO 频率","GTO freq")}</th><th>EV (bb)</th></tr>` + A.map((a, j) => `<tr><td><i class="dot" style="background:${a.color}"></i>${a.label}${j === k ? " ◀" : ""}</td><td>${pct(f[j],0)}</td><td>${sgn(ev[j])}</td></tr>`).join("") + `</table>
+    <div style="margin-top:10px"><button class="btn gold" id="d-next">${t("下一题（空格）","Next (Space)")}</button> <button class="btn" id="d-open">${t("在范围表里看","Open in Ranges")}</button></div>`;
+  $("#d-next").onclick = nextQuestion;
+  $("#d-open").onclick = () => { Object.assign(RS, {n: DS.n, depth: Q.d, path: Q.W.steps.map(x => x.chosen).filter(c => c !== null)}); showView("ranges"); drawRanges(); };
+  $("#d-grid").innerHTML = solvedGrid(j => ({reach: s.reach[j], parts: A.map((a, q) => [a.color, s.v.f(q, j)]).reverse()}), {highlight: Q.hand});
+  drawRec();
+}
+document.addEventListener("keydown", e => {
+  if (view !== "drill" || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === " " || k === "enter"){ e.preventDefault(); if (Q && Q.answered) nextQuestion(); return; }
+  if (Q && !Q.answered){
+    const at = c => Q.s.acts.findIndex(a => c.includes(a.code)), j = {f: at("F"), c: at("CX"), r: at("R") < 0 ? at("A") : at("R"), a: at("A")}[k];
+    if (j >= 0) answer(j);
+  }
+});
+
+// ------------------------------------------------------------ postflop view (solver/postflop.js in a worker)
+const PC = window.Core, BETC = ["#f0926a", "#e0603f", "#c23f22"];
+const PS = {oop: null, ip: null, names: ["OOP","IP"], pot: 5.5, stack: 97.5, board: [], bets: "std", time: 20, mode: "f", src: "", streets: [], busy: false};
+const BETS = {simple: {bet: [[0.5],[0.66],[0.75]], raise: 0.75}, std: {bet: [[0.33,0.75],[0.66],[0.75]], raise: 0.75}, big: {bet: [[0.33,0.75,1.25],[0.5,1],[0.5,1.2]], raise: 0.8}};
+const PRESETS = [["BTN","BB",0],["CO","BB",0],["UTG","BB",0],["SB","BB",0],["BTN","SB",1],["BTN","BB",1]];
+let pWorker = null, pJob = 0;
+const suitCol = c => ["#cfd8e3","#ef5b62","#5aa2f0","#46c97e"][c & 3];
+const cardTxt = c => { const s = PC.str(c); return (s[0] === "T" ? "10" : s[0]) + SUIT[s[1]]; };
+const cardHTML = c => `<b style="color:${suitCol(c)}">${cardTxt(c)}</b>`;
+const deckHTML = (on, off) => { let h = ""; for (const s of [0,1,2,3]) for (let r = 12; r >= 0; r--){ const c = r*4+s; h += `<button data-c="${c}" class="${on.includes(c) ? "on" : ""}" ${off.includes(c) ? "disabled" : ""} style="color:${suitCol(c)}">${PC.RANKS[r]}</button>`; } return h; };
+function sendToPostflop(W, depth){
+  const E = W.end, post = s => W.hu ? (s === 6 ? 1 : 0) : (s + 2) % 8, [a, b] = E.live, ip = post(a) > post(b) ? a : b, oop = ip === a ? b : a;
+  const line = W.steps.filter(x => x.chosen !== null && x.acts[x.chosen].code !== "F").map(x => `${GT.POS[x.seat]} ${x.acts[x.chosen].label}`).join(" → ");
+  stopPost();
+  Object.assign(PS, {oop: Array.from(W.reach[oop]), ip: Array.from(W.reach[ip]), names: [GT.POS[oop], GT.POS[ip]], pot: E.pot, stack: E.stack, src: `${line} · ${depth}bb`, streets: []});
+  $("#p-oop").value = $("#p-ip").value = "";
+  drawPost();
+}
+async function preset(k){
+  const [o, c, three] = PRESETS[k], T = await GT.load(defaultDepth()).catch(() => null); if (!T) return;
+  const O = GT.POS.indexOf(o), D = GT.POS.indexOf(c);
+  const W = GT.walk(T, 8, s => s.raises === 0 ? GT.find(s, s.seat === O ? "R" : "F") : s.raises === 1 ? (s.seat === D ? GT.find(s, three ? "R" : "C") : GT.find(s, "F")) : GT.find(s, s.seat === O ? "C" : "F"));
+  if (W.end && W.end.type === "flop") sendToPostflop(W, T.S);
+}
+function drawPost(){
+  $("#p-src").innerHTML = PS.oop ? `<b>${PS.names[0]}</b> ${t("先行动","acts first")} · <b>${PS.names[1]}</b> ${t("有位置","in position")}<br>${PS.src}` : t("从范围表走到翻牌，或选一个预设：","Walk a line to the flop in Ranges, or pick a preset:");
+  seg($("#p-preset"), PRESETS.map((p, i) => [i, `${p[0]}–${p[1]}${p[2] ? " 3-bet" : ""}`]), "", v => preset(+v));
+  if (document.activeElement !== $("#p-pot")) $("#p-pot").value = PS.pot;
+  if (document.activeElement !== $("#p-stack")) $("#p-stack").value = PS.stack;
+  $("#p-board").innerHTML = [0,1,2,3,4].map(i => `<span class="bc">${PS.board[i] === undefined ? "" : cardHTML(PS.board[i])}</span>`).join("");
+  $("#p-deck").innerHTML = deckHTML(PS.board, []);
+  $("#p-deck").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const c = +b.dataset.c, at = PS.board.indexOf(c);
+    if (at >= 0) PS.board.splice(at, 1); else if (PS.board.length < 5) PS.board.push(c); else return;
+    PS.streets = []; stopPost(); drawPost();
+  });
+  seg($("#p-bets"), [["simple",t("简单","Simple")],["std",t("标准","Standard")],["big",t("多尺寸","More sizes")]], PS.bets, v => { PS.bets = v; drawPost(); });
+  seg($("#p-time"), [[10,"10s"],[20,"20s"],[60,"60s"],[180,"3min"]], PS.time, v => { PS.time = +v; drawPost(); });
+  seg($("#p-mode"), [["f",t("策略","Strategy")],["ev","EV"]], PS.mode, v => { PS.mode = v; drawPost(); });
+  $("#p-go").textContent = PS.busy ? t("停止","Stop") : t("求解这个牌面","Solve this board");
+  $("#p-go").disabled = !PS.busy && PS.board.length < 3;
+  drawPostTree();
+}
+$("#p-pot").onchange = e => { PS.pot = Math.max(1, +e.target.value || 1); PS.streets = []; stopPost(); drawPost(); };
+$("#p-stack").onchange = e => { PS.stack = Math.max(0.5, +e.target.value || 1); PS.streets = []; stopPost(); drawPost(); };
+$("#p-rand").onclick = () => { const b = []; while (b.length < 3){ const c = Math.floor(Math.random()*52); if (!b.includes(c)) b.push(c); } PS.board = b; PS.streets = []; stopPost(); drawPost(); };
+$("#p-clear").onclick = () => { PS.board = []; PS.streets = []; stopPost(); drawPost(); };
+function stopPost(){ if (pWorker){ pWorker.terminate(); pWorker = null; } PS.busy = false; pJob++; $("#p-prog i").style.width = "0"; $("#p-stat").textContent = ""; }
+$("#p-go").onclick = () => {
+  if (PS.busy){ stopPost(); drawPost(); return; }
+  const typed = id => { const v = $(id).value.trim(); if (!v) return null; const m = G.parseRange(v); return G.HANDS.map(h => m.get(h) || 0); };
+  let oop = null, ip = null; try { oop = typed("#p-oop") || PS.oop; ip = typed("#p-ip") || PS.ip; } catch (e){}
+  if (!oop || !ip || !oop.some(x => x > 0) || !ip.some(x => x > 0)){ $("#p-stat").textContent = t("两个范围都要有，格式如 22+,A2s+,KTo+","Both ranges are needed, e.g. 22+,A2s+,KTo+"); return; }
+  PS.streets = [];
+  solveStreet({board: PS.board.slice(), oop, ip, pot: PS.pot, stack: PS.stack});
+};
+function solveStreet(cfg){
+  stopPost(); const id = ++pJob, seconds = PS.time; PS.busy = true;
+  pWorker = new Worker("postflop.js");
+  pWorker.onerror = () => { stopPost(); drawPost(); $("#p-stat").textContent = t("求解器出错了，请重试。","The solver failed. Try again."); };
+  pWorker.onmessage = e => {
+    const m = e.data; if (m.id !== pJob) return;
+    $("#p-prog i").style.width = Math.min(100, m.done ? 100 : m.el / seconds * 100) + "%";
+    $("#p-stat").textContent = `${t("迭代","Iterations")} ${m.t} · ${m.el.toFixed(0)}s` + (m.ex !== null ? ` · ${t("可剥削度","exploitability")} ${(m.ex * 100).toFixed(2)}% ${t("底池","of pot")}` : cfg.board.length === 3 ? t(" · 翻牌为抽样求解"," · sampled flop solve") : "");
+    if (m.done){ PS.busy = false; pWorker.terminate(); pWorker = null; PS.streets.push({res: m.res, path: [], ex: m.ex}); drawPost(); }
+  };
+  pWorker.postMessage({id, cfg: {...cfg, bets: BETS[PS.bets]}, seconds, target: 0.003});
+  $("#p-stat").textContent = t("准备中…","Preparing…");
+  drawPost();
+}
+function postActs(n){
+  const bets = n.acts.filter(a => a.code === "B" || a.code === "R").length, add = a => a.to - n.inv[n.p]; let b = 0;
+  const name = a => a.code === "F" ? t("弃牌","Fold") : a.code === "X" ? t("过牌","Check") : a.code === "C" ? t("跟注 ","Call ") + GT.num(add(a)) : a.code === "A" ? t("全下 ","All-in ") + GT.num(add(a))
+    : a.code === "B" ? t("下注 ","Bet ") + GT.num(add(a)) + ` (${Math.round(add(a) / n.pot * 100)}%)` : t("加注到 ","Raise to ") + GT.num(a.to);
+  return n.acts.map(a => ({...a, label: name(a), color: a.code === "F" ? "#2c4f80" : a.code === "X" || a.code === "C" ? "#2fbf71" : a.code === "A" ? "#8f1230" : bets === 1 ? BETC[1] : BETC[b++]}));
+}
+function drawPostTree(){
+  const Z = PS.streets;
+  if (!Z.length){
+    $("#p-strip").innerHTML = ""; $("#p-title").textContent = t("翻后求解器","Postflop solver");
+    $("#p-grid").innerHTML = `<p class="note">${PS.busy ? t("求解中…","Solving…") : t("选好范围和至少 3 张公共牌，然后点「求解这个牌面」。","Choose ranges and at least 3 board cards, then press Solve.")}</p>`;
+    $("#p-legend").innerHTML = $("#p-bar").innerHTML = $("#p-sum").innerHTML = $("#p-hover").innerHTML = ""; return;
+  }
+  const steps = []; let end = "", cur = null, deal = null;
+  Z.forEach((z, q) => {
+    let n = z.res.tree; const last = q === Z.length - 1, bd = z.res.board;
+    for (let k = 0; ; k++){
+      if (n.fold !== undefined){ end = t(`${PS.names[1 - n.fold]} 赢下底池`, `${PS.names[1 - n.fold]} wins the pot`); break; }
+      if (n.next){
+        if (last) { if (n.next === "deal") deal = {z, n}; else end = bd.length < 5 ? t("全下，直接发完公共牌","All-in, run it out") : t("摊牌","Showdown"); }
+        break;
+      }
+      const c = z.path[k]; cur = {n, z};
+      steps.push({who: PS.names[n.p], info: k ? "" : bd.slice(q ? -1 : 0).map(cardTxt).join(" "), chosen: c === undefined ? null : c, acts: postActs(n), q, k});
+      if (c === undefined) break;
+      n = n.kids[c];
+    }
+  });
+  if (deal) end = PS.busy ? t("正在求解下一条街…","Solving the next street…") : `${t("发下一张牌：","Deal the next card:")}<div class="deal" id="p-deal"></div>`;
+  const go = (x, tail) => { const s = steps[x]; if (PS.busy) stopPost(); Z.length = s.q + 1; Z[s.q].path = [...Z[s.q].path.slice(0, s.k), ...tail]; drawPost(); };
+  strip("#p-strip", steps, end, (x, j) => go(x, [j]), x => go(x, []));
+  if (deal && !PS.busy){
+    $("#p-deal").innerHTML = deckHTML([], deal.z.res.board);
+    $("#p-strip").scrollLeft = 1e6;
+    $("#p-deal").querySelectorAll("button").forEach(b => b.onclick = () => {
+      const c = +b.dataset.c, {res} = deal.z, inv = deal.n.inv[0];
+      const range = k => {                                     // the combos that took this line, without the new card
+        const r = new Float32Array(1326); let m = 0;
+        for (let i = 0; i < res.K; i++){ const x = res.combos[i]; if (PC.C1[x] !== c && PC.C2[x] !== c){ r[x] = deal.n.r[k][i]; m = Math.max(m, r[x]); } }
+        return m > 0 ? r.map(v => v / m) : r;
+      };
+      solveStreet({board: [...res.board, c], oop: range(0), ip: range(1), pot: res.pot + 2 * inv, stack: res.stack - inv});
+    });
+  }
+  // the decision on show: hand-class totals from every combo
+  const {n, z} = cur, {K, combos} = z.res, A = postActs(n), r = n.r[n.p];
+  const cls = Array.from({length: 169}, () => ({w: 0, m: 0, f: A.map(() => 0), e: 0, ids: []})), mix = A.map(() => 0), evs = new Float64Array(K);
+  let tw = 0, te = 0, mx = 1e-9;
+  for (let i = 0; i < K; i++){
+    const c = cls[PC.CLS[combos[i]]]; c.m++; c.ids.push(i); mx = Math.max(mx, r[i]);
+    A.forEach((a, k) => { const f = n.f[k*K+i], v = n.ev[k*K+i]; if (f > 0 && v === v) evs[i] += f * v; c.f[k] += r[i] * f; mix[k] += r[i] * f; });
+    c.w += r[i]; c.e += r[i] * evs[i]; tw += r[i]; te += r[i] * evs[i];
+  }
+  if (tw < 1e-6) tw = 1e-6;
+  $("#p-title").innerHTML = `${PS.names[n.p]} <span class="mono dimt">${z.res.board.map(cardHTML).join(" ")} · ${t("底池","pot")} ${GT.num(n.pot)}</span>`;
+  $("#p-grid").innerHTML = solvedGrid(i => {
+    const c = cls[i]; if (!c.m || c.w < 1e-5) return null;
+    return {reach: c.w / c.m / mx, parts: PS.mode === "ev" ? [[heat(c.e / c.w - n.pot * 0.4, n.pot), 1]] : c.f.map((f, k) => [A[k].color, f / c.w]).reverse(), sub: PS.mode === "ev" ? fsz(c.e / c.w) : ""};
+  });
+  legend("#p-legend", "#p-bar", A, mix.map(x => x / tw));
+  $("#p-sum").textContent = t(`${tw.toFixed(1)} 个组合，平均 EV ${(te / tw).toFixed(2)}bb（底池的 ${(te / tw / n.pot * 100).toFixed(0)}%）`, `${tw.toFixed(1)} combos, average EV ${(te / tw).toFixed(2)}bb (${(te / tw / n.pot * 100).toFixed(0)}% of the pot)`) + (z.ex !== null ? ` · ${t("可剥削度","exploitability")} ${(z.ex * 100).toFixed(2)}%` : "");
+  $("#p-hover").textContent = t("点一个格子，看每个花色组合。","Tap a cell to see every combo.");
+  onCells("#p-grid", i => {
+    const ids = cls[i].ids.filter(j => r[j] > 1e-4);
+    $("#p-hover").innerHTML = `<div class="hh">${G.HANDS[i]}</div>` + (ids.length ? `<table class="pt"><tr><th></th>${A.map(a => `<th title="${a.label}"><i class="dot" style="background:${a.color}"></i></th>`).join("")}<th>EV</th></tr>` +
+      ids.map(j => `<tr><td>${cardHTML(PC.C1[combos[j]])} ${cardHTML(PC.C2[combos[j]])}</td>${A.map((a, k) => `<td>${Math.round(n.f[k*K+j]*100)}%</td>`).join("")}<td>${fsz(evs[j])}</td></tr>`).join("") + `</table>` : t("不在范围里","Not in range"));
+  });
+}
+
+// ------------------------------------------------------------ solver view
+let SV = null, running = false, speed = 2, lastFrame = 0;
+const SPEEDS = [[1,t("慢","Slow")],[2,t("中","Medium")],[10,t("快","Fast")]];
+function resetSolver(){
+  running = false; $("#s-run").textContent = t("开始求解","Solve");
+  if (!G.hasEquity()){ eqReady.then(() => { resetSolver(); }); return; }
+  SV = new G.PushFoldSolver(+$("#s-stack").value);
+  SV.history.push([0, SV.exploitability()]);
+  drawSolver();
+}
+function share(arr){ let s = 0; for (let i = 0; i < 169; i++) s += arr[i] * G.COMBOS(G.HANDS[i]); return s / G.TOTAL; }
+function drawSolver(){
+  $("#s-stackv").textContent = $("#s-stack").value + "bb";
+  seg($("#s-speed"), SPEEDS, speed, v => { speed = +v; drawSolver(); });
+  if (!SV){ $("#s-gpush").innerHTML = `<p class="note">${t("加载胜率表中…","Loading the equity table…")}</p>`; return; }
+  const last = SV.history[SV.history.length - 1];
+  $("#k-t").textContent = SV.t;
+  $("#k-ex").textContent = last ? last[1].toFixed(4) : "–";
+  $("#k-push").textContent = pct(share(SV.push));
+  $("#k-call").textContent = pct(share(SV.call));
+  $("#s-gpush").innerHTML = G.gridHTML(h => { const r = SV.push[G.IDX[h]]; return {r, c:0, f:1-r}; }, {labels:{raise:t("全下","All-in"),call:"",fold:t("弃牌","Fold")}, shove:true});
+  $("#s-gcall").innerHTML = G.gridHTML(h => { const c = SV.call[G.IDX[h]]; return {r:0, c, f:1-c}; }, {labels:{raise:"",call:t("跟注","Call"),fold:t("弃牌","Fold")}});
+  document.querySelectorAll("#s-gpush .gc, #s-gcall .gc").forEach(el => el.onclick = () => cellInfo(el.dataset.h));
+  drawChart();
+}
+function cellInfo(h){
+  if (!SV) return;
+  const i = G.IDX[h], pe = SV.sbPushEV(SV.call)[i], ce = SV.bbCallEV(SV.push)[i];
+  $("#s-cell").innerHTML = `<div class="hh">${h}</div>` + t(
+    `小盲：全下 EV <b>${pe.toFixed(3)}bb</b> vs 弃牌 −0.5bb → ${pe > -0.5 ? "全下" : "弃牌"}（平均策略全下 ${pct(SV.push[i],0)}）<br>
+    大盲：跟注 EV <b>${ce.toFixed(3)}bb</b> vs 弃牌 −1bb → ${ce > -1 ? "跟注" : "弃牌"}（平均策略跟注 ${pct(SV.call[i],0)}）<br>
+    <span style="opacity:.75">EV 是相对这一手开始时的筹码，按对手当前的平均策略算。</span>`,
+    `SB: shove EV <b>${pe.toFixed(3)}bb</b> vs fold −0.5bb → ${pe > -0.5 ? "shove" : "fold"} (average strategy shoves ${pct(SV.push[i],0)})<br>
+    BB: call EV <b>${ce.toFixed(3)}bb</b> vs fold −1bb → ${ce > -1 ? "call" : "fold"} (average strategy calls ${pct(SV.call[i],0)})<br>
+    <span style="opacity:.75">EV is relative to the chips at the start of the hand, against the opponent's current average strategy.</span>`);
+}
+function drawChart(){
+  const cv = $("#chart"), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const c = cv.getContext("2d"); c.scale(dpr, dpr); c.clearRect(0,0,w,h);
+  const H = SV ? SV.history : [];
+  const padL = 46, padB = 20, padT = 10, padR = 10;
+  const maxT = Math.max(50, ...H.map(p => p[0])), lo = Math.log10(0.0005), hi = Math.log10(Math.max(0.5, ...H.map(p => p[1])));
+  const X = t => padL + (w - padL - padR) * t / maxT, Y = v => padT + (h - padT - padB) * (hi - Math.log10(Math.max(v, 0.0005))) / (hi - lo);
+  c.strokeStyle = "#232a35"; c.fillStyle = "#8a96a6"; c.font = "10px Consolas,monospace"; c.lineWidth = 1;
+  for (const v of [0.001, 0.01, 0.1, 1]) { if (Math.log10(v) > hi) continue; const y = Y(v); c.beginPath(); c.moveTo(padL, y); c.lineTo(w-padR, y); c.stroke(); c.fillText(v + "", 4, y + 3); }
+  c.fillText(t("迭代 ","iter ") + maxT, w - 70, h - 5); c.fillText(t("可剥削度（对数）","exploitability (log)"), padL + 4, padT + 10);
+  if (H.length < 2) return;
+  c.strokeStyle = "#e4b84d"; c.lineWidth = 2; c.beginPath();
+  H.forEach(([t, v], k) => k ? c.lineTo(X(t), Y(v)) : c.moveTo(X(t), Y(v))); c.stroke();
+}
+function loop(ts){
+  if (!running) return;
+  if (ts - lastFrame > (speed === 1 ? 140 : 40)){
+    lastFrame = ts;
+    SV.step(speed === 10 ? 10 : 1);
+    drawSolver();
+    if (SV.t >= 1500 || SV.history[SV.history.length-1][1] < 0.0008){ running = false; $("#s-run").textContent = t("已收敛 ✓","Converged ✓"); return; }
+  }
+  requestAnimationFrame(loop);
+}
+$("#s-run").onclick = () => { if (!SV) return; running = !running; $("#s-run").textContent = running ? t("暂停","Pause") : t("继续","Resume"); if (running) requestAnimationFrame(loop); };
+$("#s-step").onclick = () => { if (!SV) return; running = false; $("#s-run").textContent = t("继续","Resume"); SV.step(1); drawSolver(); };
+$("#s-reset").onclick = resetSolver;
+$("#s-stack").oninput = () => { $("#s-stackv").textContent = $("#s-stack").value + "bb"; resetSolver(); };
+addEventListener("resize", () => view === "solver" && drawChart());
+
+// ------------------------------------------------------------ boot
+GT.index().then(() => { drawRanges(); drawDrillCfg(); drawRec(); resetSolver(); showView(view); });
+</script>
+</body>
+</html>
