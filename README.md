@@ -22,13 +22,22 @@ precompute/
   build_preflop.py   线下生成 2 张底牌变体的翻前胜率表（hold'em、short deck）
   build_omaha.py     线下拟合奥马哈类翻前模型 omaha_preflop.json（需要 numpy，约 5 分钟）
   omaha_features.py  奥马哈翻前特征 + 运行时模型（纯 Python）
-  build_hu_equity.py 线下生成 169×169 手牌对抗胜率表 hu_equity.json（GTO 推或弃求解用，约 1 分钟）
-  build_preflop_gto.py 翻前 CFR+ 求解：每个位置对每个位置，100 / 40 / 25bb，生成 gto_charts.json（约 5 分钟）
+  gto/               solver/ 的输出：每个筹码深度一个翻前博弈树 <深度>.bin.gz，外加翻牌估值 models.json
+  build_hu_equity.py 旧版胜率表脚本（精度较低，已由 solver/equity.js 取代）
+  build_preflop_gto.py 旧版翻前求解（100 / 40 / 25bb，单挑简化），生成 gto_charts.json；现在只在牌桌提示找不到完整解时备用
+solver/              GTO 求解器（纯 JavaScript，Node 20+，不需要安装依赖）
+  core.js            7 张牌估值、169 类起手牌；浏览器也用
+  equity.js          169×169 全下胜率表 hu_equity.json（25 万个公共牌面）
+  preflop.js         多人翻前 CFR：完整行动树、冷跟注、挤压加注、冷 4-bet、最多三人底池
+  flopev.js          翻牌估值：在抽样公共牌上解单挑翻后，给翻前树的叶子定价
+  run.js             调度：翻前求解 ↔ 翻牌估值 迭代，再解全部深度并写文件
+  postflop.js        指定牌面的单挑翻后求解器（学习页在 Web Worker 里运行；转牌、河牌逐组合求解）
 viz/
   server.py          本地可视化服务器（只用标准库），浏览器打开 http://127.0.0.1:8765
   static/index.html  电视转播风格牌桌：6 人桌和 8 人桌，观战或亲自对战；对战时显示翻前 GTO 建议
-  static/gto.html    GTO 学习页（顶部 "GTO 学习" 按钮）：翻前范围表、按位置做题、推或弃 solver 实时求解演示
-  static/gto.js      读取 gto_charts.json 的翻前范围表（按位置、对手位置、筹码深度）、单挑推或弃纳什求解器、牌桌上的实时建议
+  static/gto.html    GTO 学习页（顶部 "GTO 学习" 按钮）：任意行动线的翻前范围和 EV、按 EV 损失评分的练习、翻后求解器、推或弃求解演示
+  static/gto_tree.js 读取 precompute/gto 的博弈树：走行动线、频率、EV、范围；牌桌提示优先用它
+  static/gto.js      备用：读取 gto_charts.json 的翻前范围表（按位置、对手位置、筹码深度）、单挑推或弃纳什求解器、牌桌上的实时建议
   browser.py         网页版后端：在浏览器里用 Pyodide 运行同一套引擎
   web/               网页版前端：替代 server.py 回应页面请求（web.js）并运行 Python（worker.js）
   build_site.py      生成 GitHub Pages 用的静态网站 site/（不含 ours/）
@@ -55,8 +64,10 @@ python -m eval.trace --variant omaha8   # 看高低分池怎么结算
 python -m precompute.build_preflop 6000 --variant shortdeck
 python -m precompute.build_omaha        # omaha、omaha5、omaha8 的翻前模型
 python -m engine.icm                    # ICM 耗时
-python -m precompute.build_hu_equity --workers 11   # 重建 GTO 页用的手牌对抗胜率表
-python -m precompute.build_preflop_gto              # 重新求解翻前范围表（100/40/25bb，约 5 分钟）
+node solver/equity.js 250000            # 重建手牌对抗胜率表（约 5 分钟）
+node solver/run.js models               # 翻牌估值：7 个锚点深度，3 轮（约 1 小时）
+node solver/run.js solve                # 解全部 15 个筹码深度，写 precompute/gto/（约 15 分钟）；node solver/check.js 打印汇总
+node solver/test_postflop.js            # 翻后求解器自检；python -m solver.test_core 对照引擎检查牌力
 ```
 
 ## 变体

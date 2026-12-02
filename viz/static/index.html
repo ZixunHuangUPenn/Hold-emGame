@@ -473,8 +473,8 @@ body.land .dbtn{width:18px;height:18px;font-size:9px}
       <div id="gto-cur" class="st-note" style="padding:0" data-zh="边玩边学：你的每个翻前决策都会和 GTO 范围表对照。">Your preflop decisions are checked against GTO charts as you play.</div>
       <div class="sec" style="padding:0 0 6px"><span data-zh="你的翻前决策">YOUR PREFLOP DECISIONS</span> <span id="gto-acc"></span></div>
       <div id="gto-log"></div>
-      <p class="st-note" style="padding:10px 0 0" data-zh='范围表：我们自己求解的翻前范围（每个位置对每个位置，按有效筹码选 100 / 40 / 25bb 档）。短筹码（≤15bb）：推或弃（小盲对大盲实时求解）。面对全下：用你对估计范围的胜率和底池赔率比较。<a href="gto.html" target="_blank" style="color:var(--gold)">打开 GTO 学习页</a>'>Charts: our own preflop solve, every position against every position, picked by effective stack (100 / 40 / 25bb). Short stacks (15bb or less): push/fold (SB vs BB solved live).
-        Facing an all-in: your equity vs an estimated range against the pot odds. <a href="gto.html" target="_blank" style="color:var(--gold)">Open the GTO trainer</a></p>
+      <p class="st-note" style="padding:10px 0 0" data-zh='提示来自我们自己求解的翻前博弈树：按这一手的真实行动线和最接近的筹码深度查表，显示每个动作的频率和 EV（相对弃牌）。少见的行动线（例如前位平跟）用近似方法。<a href="gto.html" target="_blank" style="color:var(--gold)">打开 GTO 学习页</a>'>Hints come from our own solved preflop trees: the hand's real action at the nearest stack depth, with each action's frequency and EV (compared with folding). Unusual lines, such as early limps, use approximations.
+        <a href="gto.html" target="_blank" style="color:var(--gold)">Open the GTO trainer</a></p>
     </div>
     <div id="legend" class="mono" data-zh='<span style="color:var(--gold)">D → ALL</span> 广播 &nbsp; <span style="color:#7fc8ff">D → S#</span> 私信 / 请求<br><span>S# → D</span> bot 回复和思考时间（上限 1 ms）'>
       <span style="color:var(--gold)">D → ALL</span> broadcast &nbsp; <span style="color:#7fc8ff">D → S#</span> private / request<br>
@@ -511,6 +511,7 @@ body.land .dbtn{width:18px;height:18px;font-size:9px}
 
 <script src="i18n.js"></script>
 <script src="gto.js"></script>
+<script src="gto_tree.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString("en-US");
@@ -786,6 +787,7 @@ const GTO = window.GTO;
 let gtoOn = localStorage.getItem("gto-hints") !== "0", advice = null, adviceKey = "", gtoLog = [];
 try { gtoLog = JSON.parse(sessionStorage.getItem("gto-log")) || []; } catch(e) {}
 if (GTO) GTO.loadEquity("hu_equity.json").then(() => { adviceKey = ""; S && renderGTO(S); });
+if (window.GTree){ GTree.index(); GTree.setReady(() => { adviceKey = ""; S && renderGTO(S); }); }
 if (GTO) GTO.loadCharts("gto_charts.json").then(() => { adviceKey = ""; S && renderGTO(S); });
 $("#gtotog").checked = gtoOn;
 $("#gtotog").onchange = e => { gtoOn = e.target.checked; localStorage.setItem("gto-hints", gtoOn ? "1" : "0"); S && renderGTO(S); };

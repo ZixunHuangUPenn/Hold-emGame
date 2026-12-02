@@ -43,7 +43,14 @@ def main():
              # GTO trainer: plain static files, no Python engine needed
              "gto.html": read("viz", "static", "gto.html"), "gto.js": read("viz", "static", "gto.js"), "i18n.js": read("viz", "static", "i18n.js"),
              "hu_equity.json": read("precompute", "hu_equity.json"),
-             "gto_charts.json": read("precompute", "gto_charts.json")}
+             "gto_charts.json": read("precompute", "gto_charts.json"),
+             "gto_tree.js": read("viz", "static", "gto_tree.js"), "core.js": read("solver", "core.js"),
+             "postflop.js": read("solver", "postflop.js")}
+    trees = os.path.join(ROOT, "precompute", "gto")
+    os.makedirs(os.path.join(SITE, "gto"))
+    for name in sorted(os.listdir(trees)):                    # solved preflop trees
+        if name.endswith(".bin.gz") or name == "index.json":
+            files["gto/" + name] = read("precompute", "gto", name)
     for name, content in files.items():
         with open(os.path.join(SITE, name), "wb") as f:
             f.write(content)

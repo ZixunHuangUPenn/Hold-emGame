@@ -1,5 +1,7 @@
 // Preflop GTO helpers shared by the trainer (gto.html) and the table viewer (index.html).
 //
+// - Table hints come first from the solved trees (gto_tree.js); what follows covers the lines
+//   that are not in them.
 // - Range charts: solved offline for every position against every position at
 //   100, 40 and 25bb by precompute/build_preflop_gto.py (vector CFR+ with an
 //   equity-realization model; see that file for the simplifications) and loaded
@@ -431,6 +433,8 @@
     if (st.variant && st.variant !== "holdem")
       return {unsupported: tx("GTO 翻前建议目前只支持德州扑克（这一手是 " + (st.variant_title || st.variant) + "）",
         "Preflop GTO hints cover hold'em only (this hand is " + (st.variant_title || st.variant) + ")")};
+    const solved = root.GTree && root.GTree.advise(st, root.GTO);     // the solved tree, when the line is in it
+    if (solved) return solved;
     const {pos, order} = seatPositions(st);
     const bb = st.bb, hero = pos[me], hand = handOf(seat.cards);
     const start = i => st.seats[i].stack + st.seats[i].bet;          // chips at the start of the hand (preflop)
@@ -543,6 +547,13 @@
   function grade(f, act) {
     const p = act === "r" ? f.r : act === "c" ? f.c : f.f;
     const best = Math.max(f.r, f.c, f.f);
+    if (f.ev && f.ev[act] !== undefined) {                          // solved spot: judge by EV given up
+      const loss = Math.max(...Object.values(f.ev)) - f.ev[act];
+      if (p >= best - 1e-9) return {code: "best", text: tx("最佳", "Best"), p, loss};
+      if (p >= 0.25 || loss < 0.02) return {code: "ok", text: tx("可以（混合策略）", "OK (mixed strategy)"), p, loss};
+      if (loss < 0.12) return {code: "inacc", text: tx("不精确", "Inaccuracy") + ` −${loss.toFixed(2)}bb`, p, loss};
+      return {code: "wrong", text: tx("错误", "Mistake") + ` −${loss.toFixed(2)}bb`, p, loss};
+    }
     if (p >= best - 1e-9) return {code: "best", text: tx("最佳", "Best"), p};
     if (p >= 0.25) return {code: "ok", text: tx("可以（混合策略）", "OK (mixed strategy)"), p};
     if (p > 0) return {code: "inacc", text: tx("不精确", "Inaccuracy"), p};

@@ -22,8 +22,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = {"/gto.html": (os.path.join(STATIC, "gto.html"), "text/html; charset=utf-8"),
          "/gto.js": (os.path.join(STATIC, "gto.js"), "text/javascript; charset=utf-8"),
          "/i18n.js": (os.path.join(STATIC, "i18n.js"), "text/javascript; charset=utf-8"),
+         "/gto_tree.js": (os.path.join(STATIC, "gto_tree.js"), "text/javascript; charset=utf-8"),
+         "/core.js": (os.path.join(ROOT, "solver", "core.js"), "text/javascript; charset=utf-8"),
+         "/postflop.js": (os.path.join(ROOT, "solver", "postflop.js"), "text/javascript; charset=utf-8"),
          "/hu_equity.json": (os.path.join(ROOT, "precompute", "hu_equity.json"), "application/json"),
          "/gto_charts.json": (os.path.join(ROOT, "precompute", "gto_charts.json"), "application/json")}
+# solved preflop trees, one file per stack depth
+_GTO = os.path.join(ROOT, "precompute", "gto")
+for _f in os.listdir(_GTO) if os.path.isdir(_GTO) else []:
+    if _f.endswith(".bin.gz") or _f == "index.json":
+        FILES["/gto/" + _f] = (os.path.join(_GTO, _f), "application/json" if _f == "index.json" else "application/octet-stream")
 POINTS = {6: [100, 60, 40, 25, 10, 0], 8: [100, 60, 40, 30, 20, 10, 5, 0]}
 # ms at 1x speed after each kind of update
 DELAY = {"blinds": 350, "deal": 650, "ask": 280, "action": 650, "street": 900,
