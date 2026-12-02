@@ -22,7 +22,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = {"/gto.html": (os.path.join(STATIC, "gto.html"), "text/html; charset=utf-8"),
          "/gto.js": (os.path.join(STATIC, "gto.js"), "text/javascript; charset=utf-8"),
          "/i18n.js": (os.path.join(STATIC, "i18n.js"), "text/javascript; charset=utf-8"),
-         "/hu_equity.json": (os.path.join(ROOT, "precompute", "hu_equity.json"), "application/json")}
+         "/hu_equity.json": (os.path.join(ROOT, "precompute", "hu_equity.json"), "application/json"),
+         "/gto_charts.json": (os.path.join(ROOT, "precompute", "gto_charts.json"), "application/json")}
 POINTS = {6: [100, 60, 40, 25, 10, 0], 8: [100, 60, 40, 30, 20, 10, 5, 0]}
 # ms at 1x speed after each kind of update
 DELAY = {"blinds": 350, "deal": 650, "ask": 280, "action": 650, "street": 900,

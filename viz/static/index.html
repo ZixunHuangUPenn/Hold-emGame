@@ -473,7 +473,7 @@ body.land .dbtn{width:18px;height:18px;font-size:9px}
       <div id="gto-cur" class="st-note" style="padding:0" data-zh="边玩边学：你的每个翻前决策都会和 GTO 范围表对照。">Your preflop decisions are checked against GTO charts as you play.</div>
       <div class="sec" style="padding:0 0 6px"><span data-zh="你的翻前决策">YOUR PREFLOP DECISIONS</span> <span id="gto-acc"></span></div>
       <div id="gto-log"></div>
-      <p class="st-note" style="padding:10px 0 0" data-zh='范围表：100bb 的近似 solver 范围。短筹码：推或弃（小盲对大盲实时求解）。面对全下：用你对估计范围的胜率和底池赔率比较。<a href="gto.html" target="_blank" style="color:var(--gold)">打开 GTO 学习页</a>'>Charts: approximate 100bb solver ranges. Short stacks: push/fold (SB vs BB solved live).
+      <p class="st-note" style="padding:10px 0 0" data-zh='范围表：我们自己求解的翻前范围（每个位置对每个位置，按有效筹码选 100 / 40 / 25bb 档）。短筹码（≤15bb）：推或弃（小盲对大盲实时求解）。面对全下：用你对估计范围的胜率和底池赔率比较。<a href="gto.html" target="_blank" style="color:var(--gold)">打开 GTO 学习页</a>'>Charts: our own preflop solve, every position against every position, picked by effective stack (100 / 40 / 25bb). Short stacks (15bb or less): push/fold (SB vs BB solved live).
         Facing an all-in: your equity vs an estimated range against the pot odds. <a href="gto.html" target="_blank" style="color:var(--gold)">Open the GTO trainer</a></p>
     </div>
     <div id="legend" class="mono" data-zh='<span style="color:var(--gold)">D → ALL</span> 广播 &nbsp; <span style="color:#7fc8ff">D → S#</span> 私信 / 请求<br><span>S# → D</span> bot 回复和思考时间（上限 1 ms）'>
@@ -786,11 +786,12 @@ const GTO = window.GTO;
 let gtoOn = localStorage.getItem("gto-hints") !== "0", advice = null, adviceKey = "", gtoLog = [];
 try { gtoLog = JSON.parse(sessionStorage.getItem("gto-log")) || []; } catch(e) {}
 if (GTO) GTO.loadEquity("hu_equity.json").then(() => { adviceKey = ""; S && renderGTO(S); });
+if (GTO) GTO.loadCharts("gto_charts.json").then(() => { adviceKey = ""; S && renderGTO(S); });
 $("#gtotog").checked = gtoOn;
 $("#gtotog").onchange = e => { gtoOn = e.target.checked; localStorage.setItem("gto-hints", gtoOn ? "1" : "0"); S && renderGTO(S); };
 function renderGTO(st){
   const box = $("#gtobox");
-  const key = st.request ? st.id + ":" + st.hand_no + ":" + JSON.stringify(st.request) + GTO?.hasEquity() : "";
+  const key = st.request ? st.id + ":" + st.hand_no + ":" + JSON.stringify(st.request) + GTO?.hasEquity() + GTO?.hasCharts() : "";
   if (key !== adviceKey){ adviceKey = key; advice = GTO && st.request ? GTO.advise(st) : null; }
   const show = gtoOn && advice && st.mode === "play";
   box.classList.toggle("on", !!show);
@@ -800,9 +801,10 @@ function renderGTO(st){
   if (!f){ box.innerHTML = `<div class="gh"><span>GTO · ${advice.title}</span></div><div class="gn">${advice.note || ""}</div>`; return; }
   const p = x => Math.round(x * 100) + "%";
   const rc = advice.shove ? "#b3183a" : "#e0603f";
-  const parts = [[L.raise, f.r], [L.call, f.c], [L.fold, f.f]].filter(([, v]) => v > 0.005).map(([t, v]) => `${t} <b>${p(v)}</b>`).join(" · ");
-  box.innerHTML = `<div class="gh"><span>GTO · ${advice.title}</span><a href="gto.html" target="_blank">${T("CHARTS","图表")} ↗</a></div>
-    <div class="gb"><i style="width:${f.r*100}%;background:${rc}"></i><i style="width:${f.c*100}%;background:#2fbf71"></i></div>
+  const a = advice.shove ? 0 : (f.a || 0);
+  const parts = [[L.raise, f.r - a], [L.jam || T("All-in","全下"), a], [L.call, f.c], [L.fold, f.f]].filter(([, v]) => v > 0.005).map(([t, v]) => `${t} <b>${p(v)}</b>`).join(" · ");
+  box.innerHTML = `<div class="gh"><span>GTO · ${advice.title}${advice.chart && advice.chart.depth ? ` · ${advice.chart.depth}bb` : ""}</span><a href="gto.html" target="_blank">${T("CHARTS","图表")} ↗</a></div>
+    <div class="gb"><i style="width:${(f.r-a)*100}%;background:${rc}"></i><i style="width:${a*100}%;background:#b3183a"></i><i style="width:${f.c*100}%;background:#2fbf71"></i></div>
     <div class="gf">${advice.hand}: ${parts}</div>` + (advice.note ? `<div class="gn">${advice.note}</div>` : "");
 }
 // grade the action just taken against the advice for this decision

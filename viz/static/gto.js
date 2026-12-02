@@ -1,7 +1,11 @@
 // Preflop GTO helpers shared by the trainer (gto.html) and the table viewer (index.html).
 //
-// - Range charts (100bb, no ante, ~2.5x opens): approximations of published solver
-//   output, written in the usual range notation. They are NOT solved here.
+// - Range charts: solved offline for every position against every position at
+//   100, 40 and 25bb by precompute/build_preflop_gto.py (vector CFR+ with an
+//   equity-realization model; see that file for the simplifications) and loaded
+//   from gto_charts.json. The hand-written 100bb charts below are only a fallback
+//   for when that file cannot be loaded, and for spots the solve does not cover
+//   (cold 4-bets, limped pots).
 // - Push/fold: a real heads-up Nash solver (fictitious play) over the 169x169
 //   all-in equity table precompute/hu_equity.json.
 // - advise(state): preflop recommendation for the human seat in the table viewer.
@@ -121,11 +125,54 @@
 
   const cat = p => (p === "UTG" || p === "UTG1") ? "EP" : (p === "LJ" || p === "HJ") ? "MP" : p;
 
+  // ---------------------------------------------------------------- solved charts
+  let SOLVED = null, solvedPromise = null;
+  const DEPTHS = [100, 40, 25];
+  const depthFor = eff => eff >= 70 ? 100 : eff >= 32 ? 40 : 25;   // nearest solved stack depth
+  function setCharts(d) { SOLVED = d; SOLVED.order = d.hands.map(h => IDX[h]); SOLVED.cache = new Map(); }
+  function loadCharts(url) {
+    if (SOLVED) return Promise.resolve(true);
+    if (!solvedPromise) solvedPromise = fetch(url || "gto_charts.json").then(r => r.json()).then(d => { setCharts(d); return true; })
+      .catch(() => { solvedPromise = null; return false; });
+    return solvedPromise;
+  }
+  const toMap = arr => {
+    const m = new Map();
+    if (arr) arr.forEach((v, k) => { if (v) m.set(HANDS[SOLVED.order[k]], v / 100); });
+    return m;
+  };
+  function solvedChart(spot) {
+    if (!SOLVED) return null;
+    const depth = spot.depth || 100, D = SOLVED.depths[String(depth)];
+    if (!D) return null;
+    const key = [spot.kind, spot.hero, spot.vs, depth].join("|");
+    if (SOLVED.cache.has(key)) return SOLVED.cache.get(key);
+    let node = null;
+    if (spot.kind === "rfi") node = D.rfi[spot.hero];
+    else if (spot.kind === "vsopen" || spot.kind === "vs3bet" || spot.kind === "vs4bet") node = (D[spot.kind][spot.hero] || {})[spot.vs];
+    let ch = null;
+    if (node) {
+      const main = {rfi: "open", vsopen: "3bet", vs3bet: "4bet", vs4bet: null}[spot.kind];
+      const labels = LBL();
+      labels.raise = {rfi: tx("开池加注", "Open"), vsopen: "3-bet", vs3bet: "4-bet", vs4bet: tx("5-bet 全下", "5-bet jam")}[spot.kind];
+      labels.jam = tx("全下", "All-in");
+      ch = {raise: toMap(main && node[main]), jam: toMap(node.jam), call: toMap(node.call),
+            range: node.range ? toMap(node.range) : null, labels, solved: true, depth};
+    }
+    SOLVED.cache.set(key, ch);
+    return ch;
+  }
+
   const cache = new Map();
   const parsed = s => { if (!cache.has(s)) cache.set(s, parseRange(s)); return cache.get(s); };
 
   // A spot is {kind, hero, vs}; returns {raise: Map, call: Map, labels} or null
+  // spot.strict: when the solve is loaded, a spot it does not contain has no chart
+  // (e.g. a non-all-in 4-bet at 25bb); otherwise fall back to the hand-written charts.
   function chart(spot) {
+    const solved = solvedChart(spot);
+    if (solved) return solved;
+    if (spot.strict && SOLVED && ["rfi", "vsopen", "vs3bet", "vs4bet"].includes(spot.kind)) return null;
     const {kind, hero, vs} = spot;
     let r = "", c = "", labels = LBL();
     if (kind === "rfi") {
@@ -150,16 +197,28 @@
   }
 
   // strategy of one hand class in a chart: {r, c, f}
+  // {r: any raise incl. all-in, a: the all-in part of r, c, f, out: hand never gets here}
   function freqs(ch, hand) {
-    const r = ch.raise.get(hand) || 0;
+    if (ch.range && (ch.range.get(hand) || 0) < 0.02) return {r: 0, a: 0, c: 0, f: 1, out: true};
+    const a = ch.jam ? (ch.jam.get(hand) || 0) : 0;
+    const r = Math.min(1, (ch.raise.get(hand) || 0) + a);
     const c = Math.min(1 - r, ch.call.get(hand) || 0);
-    return {r, c, f: Math.max(0, 1 - r - c)};
+    return {r, a, c, f: Math.max(0, 1 - r - c)};
   }
-  function totals(ch, strat) {
-    let r = 0, c = 0;
-    for (const h of HANDS) { const s = strat ? strat(h) : freqs(ch, h); r += s.r * COMBOS(h); c += s.c * COMBOS(h); }
-    return {r: r / TOTAL, c: c / TOTAL, f: 1 - (r + c) / TOTAL};
+  // overall frequencies by combos; weight(h) = share of the hand that reaches the spot (default 1)
+  function totals(ch, strat, weight) {
+    let r = 0, a = 0, c = 0, n = 0;
+    for (const h of HANDS) {
+      const w = (weight ? weight(h) : ch && ch.range ? (ch.range.get(h) || 0) : 1) * COMBOS(h);
+      if (!w) continue;
+      const s = strat ? strat(h) : freqs(ch, h);
+      if (s.out) continue;
+      r += s.r * w; a += (s.a || 0) * w; c += s.c * w; n += w;
+    }
+    n = n || 1;
+    return {r: r / n, a: a / n, c: c / n, f: 1 - (r + c) / n, combos: n};
   }
+  const rangeWeight = ch => ch && ch.range ? (h => ch.range.get(h) || 0) : null;
 
   // ---------------------------------------------------------------- equity table
   let EQ = null, W = null, VSRAND = null;          // EQ[i][j] equity of class i vs class j
@@ -452,12 +511,19 @@
       if (acts.some(a => a.code === "C" && acts.indexOf(a) > acts.indexOf(raises[0]))) heur = tx("有人跟注：按单一加注近似（可以多做 squeeze）", "There are callers: treated as a single raise (you can squeeze more)");
     } else if (raises.length === 2) {
       spot = raises[0].seat === me ? {kind: "vs3bet", hero, vs: pos[raises[1].seat]} : {kind: "cold4bet", hero};
-    } else spot = {kind: "vs4bet", hero};
+    } else spot = raises.length === 3 && raises[1].seat === me ? {kind: "vs4bet", hero, vs: pos[raises[2].seat]} : {kind: "vs4bet", hero};
+    const depth = depthFor(eff);
+    spot.depth = depth;
     const ch = chart(spot);
     if (!ch) return {...base, title: tx("没有对应的范围表", "No chart for this spot"), note: "", freqs: null};
     let note = heur;
-    if (eff < 40) note = (note ? note + tx("；", "; ") : "") + tx(`范围表按 100bb 计算，现在有效筹码只有 ${eff.toFixed(0)}bb，应更紧、更多直接全下`,
-      `Charts assume 100bb; the effective stack is only ${eff.toFixed(0)}bb, so play tighter and shove more`);
+    const add = x => { note = (note ? note + tx("；", "; ") : "") + x; };
+    if (ch.solved) {
+      if (Math.abs(eff - depth) > 5) add(tx(`用 ${depth}bb 的范围表（实际有效筹码 ${eff.toFixed(0)}bb）`, `Using the ${depth}bb chart (effective stack ${eff.toFixed(0)}bb)`));
+      const f = freqs(ch, hand);
+      if (f.out) add(tx("这手牌按 GTO 通常不会走到这个局面", "GTO would rarely hold this hand in this spot"));
+    } else if (eff < 40) add(tx(`没有求解结果，用的是 100bb 的手写表；现在有效筹码只有 ${eff.toFixed(0)}bb，应更紧、更多直接全下`,
+      `No solved chart: using the hand-written 100bb chart; the effective stack is only ${eff.toFixed(0)}bb, so play tighter and shove more`));
     return {...base, title: spotTitle(spot), note, freqs: freqs(ch, hand), labels: ch.labels, chart: ch, spot};
   }
 
@@ -466,7 +532,8 @@
     if (s.kind === "vsopen") return tx(`${s.hero} 面对 ${s.vs} 开池`, `${s.hero} vs ${s.vs} open`);
     if (s.kind === "vs3bet") return tx(`${s.hero} 开池后面对 ${s.vs} 3-bet`, `${s.hero} open, facing ${s.vs} 3-bet`);
     if (s.kind === "cold4bet") return tx(`${s.hero} 面对加注和 3-bet`, `${s.hero} facing a raise and a 3-bet`);
-    if (s.kind === "vs4bet") return tx(`${s.hero} 面对 4-bet`, `${s.hero} facing a 4-bet`);
+    if (s.kind === "vs4bet") return s.vs ? tx(`${s.hero} 3-bet 后面对 ${s.vs} 4-bet`, `${s.hero} 3-bet, facing ${s.vs} 4-bet`)
+                                         : tx(`${s.hero} 面对 4-bet`, `${s.hero} facing a 4-bet`);
     if (s.kind === "vsiso") return tx(`${s.hero} 平跟后面对 ${s.vs} 加注`, `${s.hero} limped, facing ${s.vs} raise`);
     if (s.kind === "push") return tx(`${s.hero} 推或弃 · ${s.S}bb`, `${s.hero} push/fold · ${s.S}bb`);
     return "";
@@ -483,11 +550,12 @@
   }
 
   // ---------------------------------------------------------------- 13x13 grid
-  const COLORS = {r: "#e0603f", a: "#b3183a", c: "#2fbf71", f: "#2c4f80"};
+  const COLORS = {r: "#e0603f", a: "#b3183a", c: "#2fbf71", f: "#2c4f80", out: "#1a2029"};
   function cellBG(f, shove) {
-    const r = f.r * 100, c = f.c * 100;
-    const rc = shove ? COLORS.a : COLORS.r;
-    return `linear-gradient(90deg,${rc} 0 ${r}%,${COLORS.c} ${r}% ${r + c}%,${COLORS.f} ${r + c}% 100%)`;
+    if (f.out) return COLORS.out;
+    const a = (shove ? f.r : (f.a || 0)) * 100, r = f.r * 100, c = f.c * 100;
+    return `linear-gradient(90deg,${COLORS.r} 0 ${r - a}%,${COLORS.a} ${r - a}% ${r}%,` +
+           `${COLORS.c} ${r}% ${r + c}%,${COLORS.f} ${r + c}% 100%)`;
   }
   // strat(hand) -> {r,c,f}; opts.highlight = hand name; opts.cls = extra class
   function gridHTML(strat, opts = {}) {
@@ -496,9 +564,10 @@
       const f = strat(name);
       const hl = name === opts.highlight ? " hl" : "";
       const L = opts.labels || LBL();
-      const title = `${name}  ${L.raise} ${Math.round(f.r * 100)}%` +
+      const title = f.out ? `${name}  ${tx("不在这个局面的范围里", "not in range for this spot")}` :
+        `${name}  ${L.raise} ${Math.round((f.r - (f.a || 0)) * 100)}%` + (f.a ? ` · ${L.jam || tx("全下", "All-in")} ${Math.round(f.a * 100)}%` : "") +
         (f.c ? ` · ${L.call} ${Math.round(f.c * 100)}%` : "") + ` · ${L.fold || LBL().fold} ${Math.round(f.f * 100)}%`;
-      h += `<div class="gc${hl}" data-h="${name}" title="${title}" style="background:${cellBG(f, opts.shove)}"><span>${name}</span></div>`;
+      h += `<div class="gc${hl}${f.out ? " out" : ""}" data-h="${name}" title="${title}" style="background:${cellBG(f, opts.shove)}"><span>${name}</span></div>`;
     }
     return h + "</div>";
   }
@@ -506,11 +575,13 @@
 .gto-grid .gc{aspect-ratio:1/1;position:relative;border-radius:3px;display:flex;align-items:flex-start;justify-content:flex-start;
   font-size:clamp(7px,0.9vw,12px);font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);overflow:hidden;cursor:default}
 .gto-grid .gc span{padding:2px 3px;letter-spacing:-.02em}
+.gto-grid .gc.out{color:#4b5563;text-shadow:none}
 .gto-grid .gc.hl{outline:2px solid #fff;outline-offset:-1px;box-shadow:0 0 12px rgba(255,255,255,.7);z-index:1}
 .gto-grid.dimmed .gc:not(.hl){filter:saturate(.75) brightness(.8)}`;
 
   root.GTO = {HANDS, IDX, COMBOS, TOTAL, R, handOf, parseRange, POS8, posName, positions, tx, RFI, VS_OPEN, VS_3BET,
-    chart, freqs, totals, spotTitle, grade, gridHTML, cellBG, COLORS, GRID_CSS, loadEquity, setEquity,
+    chart, freqs, totals, rangeWeight, loadCharts, setCharts, DEPTHS, depthFor, hasCharts: () => !!SOLVED,
+    chartsMeta: () => SOLVED && SOLVED.meta, spotTitle, grade, gridHTML, cellBG, COLORS, GRID_CSS, loadEquity, setEquity,
     equityVsRange, PushFoldSolver, nash, pushRange, pushPercent, topPercent, advise, seatPositions,
     hasEquity: () => !!EQ};
 })(typeof window !== "undefined" ? window : globalThis);

@@ -42,7 +42,8 @@ def main():
              "worker.js": worker, "py.zip": data, ".nojekyll": b"",
              # GTO trainer: plain static files, no Python engine needed
              "gto.html": read("viz", "static", "gto.html"), "gto.js": read("viz", "static", "gto.js"), "i18n.js": read("viz", "static", "i18n.js"),
-             "hu_equity.json": read("precompute", "hu_equity.json")}
+             "hu_equity.json": read("precompute", "hu_equity.json"),
+             "gto_charts.json": read("precompute", "gto_charts.json")}
     for name, content in files.items():
         with open(os.path.join(SITE, name), "wb") as f:
             f.write(content)

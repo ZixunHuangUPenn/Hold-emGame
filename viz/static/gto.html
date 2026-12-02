@@ -131,6 +131,7 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
       <div class="lab" data-en="Spot">场景</div><div class="seg" id="r-kind"></div>
       <div class="lab" data-en="Your position">你的位置</div><div class="seg" id="r-hero"></div>
       <div id="r-vsbox"><div class="lab" id="r-vslab"></div><div class="seg" id="r-vs"></div></div>
+      <div id="r-depthbox"><div class="lab" data-en="Stack depth (everyone)">筹码深度（所有人）</div><div class="seg" id="r-depth"></div></div>
       <div id="r-stackbox" style="display:none">
         <div class="lab"><span data-en="Effective stack">有效筹码</span> <span id="r-stackv" class="mono"></span></div>
         <input type="range" id="r-stack" min="2" max="25" step="0.5" value="10">
@@ -148,11 +149,13 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
       <div class="lab" data-en="Hand detail">手牌详情</div>
       <div id="hover" class="note" data-en="Hover (or tap) a cell to see that hand's frequencies.">把鼠标移到格子上看每手牌的频率。</div>
       <div class="lab" data-en="How to read it">怎么读</div>
-      <p class="note" data-en='Above the diagonal are suited hands (s), below it offsuit (o), pairs on the diagonal. Each cell is coloured in proportion: <span style="color:var(--raise)">■ raise</span> <span style="color:var(--call)">■ call</span> <span style="color:#6f94c9">■ fold</span>. Two colours in one cell is a <b>mixed strategy</b>: GTO randomises at that ratio because both options earn about the same.'>右上半区是同花（s），左下半区是不同花（o），对角线是对子。每个格子按比例着色：
+      <p class="note" data-en='Above the diagonal are suited hands (s), below it offsuit (o), pairs on the diagonal. Each cell is coloured in proportion: <span style="color:var(--raise)">■ raise</span> <span style="color:var(--call)">■ call</span> <span style="color:#6f94c9">■ fold</span>. Two colours in one cell is a <b>mixed strategy</b>: GTO randomises at that ratio because both options earn about the same. <span style="color:#b3183a">■</span> is all-in; dark grey cells are hands that never reach this spot (you would have folded them earlier).'>右上半区是同花（s），左下半区是不同花（o），对角线是对子。每个格子按比例着色：
         <span style="color:var(--raise)">■ 加注</span> <span style="color:var(--call)">■ 跟注</span>
-        <span style="color:#6f94c9">■ 弃牌</span>。一格里有两种颜色就是<b>混合策略</b>：GTO 在这手牌上按这个比例随机选择，两种选择的期望收益几乎一样。</p>
-      <p class="note" data-en='The charts are approximations of published solver output (100bb, no ante, ~2.5bb opens), not solved on this page. "Push/fold" and the "Solver" tab are computed live in your browser.'>范围表是参考公开 solver 结果整理的近似值（100bb，无前注，约 2.5bb 开池），不是本页实时求解的。
-        "推或弃" 和 "Solver 演示" 是在你的浏览器里实时算出来的。</p>
+        <span style="color:#6f94c9">■ 弃牌</span>。一格里有两种颜色就是<b>混合策略</b>：GTO 在这手牌上按这个比例随机选择，两种选择的期望收益几乎一样。
+        <span style="color:#b3183a">■</span> 是全下；深灰色格子是走不到这个局面的牌（之前就该弃掉了）。</p>
+      <p class="note" id="r-method" data-en='Open, vs open, vs 3-bet and vs 4-bet are <b>our own solve</b> (precompute/build_preflop_gto.py): every position against every position at 100, 40 and 25bb, no ante, CFR+ over all 169 hands. It is a model, not a commercial solver: after the first call or 3-bet the pot is heads-up (no squeezes or multiway pots), and postflop play is replaced by an equity-realization estimate (position, hand strength, suitedness). Known leanings: early opens a little tight, small pairs 3-bet more and offsuit aces open more than full solvers. "Push/fold" and the "Solver" tab are computed live in your browser.'>开池、面对开池、面对 3-bet、面对 4-bet 这几类是<b>我们自己求解</b>的（precompute/build_preflop_gto.py）：每个位置对每个位置，100 / 40 / 25bb 三档，无前注，对全部 169 种起手牌跑 CFR+。
+        它是一个模型，不是商业 solver：第一个人跟注或 3-bet 后就当作单挑（没有挤压加注和多人底池），翻后打法用"胜率实现率"估算（按位置、牌力、是否同花连张）。
+        已知偏差：前位开池略紧；小对子更多 3-bet、杂色 A 开池更多。"推或弃" 和 "Solver 演示" 是在你的浏览器里实时算出来的。</p>
     </div>
   </div>
 </div>
@@ -163,6 +166,7 @@ table.pt th{color:var(--dim);font-weight:600;font-size:10.5px;letter-spacing:.08
     <div class="card2">
       <div class="lab" data-en="Spots to drill">练习哪些场景</div><div class="seg" id="d-kinds"></div>
       <div class="lab" data-en="Table">桌型</div><div class="seg" id="d-n"></div>
+      <div class="lab" data-en="Stack depths">筹码深度</div><div class="seg" id="d-depth"></div>
       <div class="lab" data-en="Only these positions (none = all)">只练这些位置（不选 = 全部）</div><div class="seg" id="d-pos"></div>
       <div class="lab" data-en="Score">成绩</div>
       <div class="stat"><span data-en="Answered">做题数</span><b id="d-count">0</b></div>
@@ -258,6 +262,8 @@ const pct = (x, d=1) => (x * 100).toFixed(d) + "%";
 const SUIT = {s:"♠",h:"♥",d:"♦",c:"♣"};
 const store = {get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k)) ?? d}catch(e){return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const eqReady = G.loadEquity("hu_equity.json");
+const chReady = G.loadCharts("gto_charts.json");
+const DEPTHS = G.DEPTHS.map(d => [d, d + "bb"]);
 
 function seg(el, items, val, cb, disabled){
   el.innerHTML = items.map(([v,t]) => `<button data-v="${v}" ${disabled&&disabled(v)?"disabled":""}>${t}</button>`).join("");
@@ -291,32 +297,39 @@ function spotStrategy(spot){
     const s = G.nash(spot.S);
     return {strat: h => { const c = s.call[G.IDX[h]]; return {r:0, c, f:1-c}; }, labels:{raise:t("加注","Raise"),call:t("跟注","Call"),fold:t("弃牌","Fold")}};
   }
-  const ch = G.chart(spot);
+  const ch = G.chart({...spot, strict: true});
   if (!ch) return null;
-  return {strat: h => G.freqs(ch, h), labels: ch.labels, shove:false, hasCall: ch.call.size > 0};
+  return {strat: h => G.freqs(ch, h), labels: ch.labels, shove:false, hasCall: ch.call.size > 0,
+          weight: G.rangeWeight(ch), solved: !!ch.solved};
 }
 function legendHTML(st){
-  const t = G.totals(null, st.strat);
+  const t = G.totals(null, st.strat, st.weight);
   const rc = st.shove ? "var(--allin)" : "var(--raise)";
-  return {html: `<div class="lg"><i style="background:${rc}"></i>${st.labels.raise}<b>${pct(t.r)}</b></div>` +
+  const jam = !st.shove && t.a > 0.0005;
+  const inRange = st.weight ? `<div class="note" style="margin:0 0 6px">${t2(`只统计走到这里的 ${Math.round(t.combos)} 个组合`, `Counting only the ${Math.round(t.combos)} combos that reach this spot`)}</div>` : "";
+  return {html: inRange + (t.r - (jam ? t.a : 0) > 0.0005 || !jam ? `<div class="lg"><i style="background:${rc}"></i>${st.labels.raise}<b>${pct(jam ? t.r - t.a : t.r)}</b></div>` : "") +
+    (jam ? `<div class="lg"><i style="background:var(--allin)"></i>${st.labels.jam || t2("全下","All-in")}<b>${pct(t.a)}</b></div>` : "") +
     (t.c > 0 ? `<div class="lg"><i style="background:var(--call)"></i>${st.labels.call}<b>${pct(t.c)}</b></div>` : "") +
     `<div class="lg"><i style="background:var(--fold)"></i>${st.labels.fold}<b>${pct(t.f)}</b></div>`,
-    bar: `<i style="width:${t.r*100}%;background:${rc}"></i><i style="width:${t.c*100}%;background:var(--call)"></i>`};
+    bar: `<i style="width:${(jam ? t.r - t.a : t.r)*100}%;background:${rc}"></i>` + (jam ? `<i style="width:${t.a*100}%;background:var(--allin)"></i>` : "") +
+         `<i style="width:${t.c*100}%;background:var(--call)"></i>`};
 }
 
 // ------------------------------------------------------------ ranges view
-const KINDS = [["rfi",t("开池 RFI","Open (RFI)")],["vsopen",t("面对开池","vs open")],["vs3bet",t("面对 3-bet","vs 3-bet")],["push",t("推或弃","Push/fold")],["pushcall",t("跟注全下","Call a shove")]];
-const RS = Object.assign({n:8, kind:"rfi", hero:"CO", vs:"UTG", S:10}, store.get("gto-ranges", {}));
+const KINDS = [["rfi",t("开池 RFI","Open (RFI)")],["vsopen",t("面对开池","vs open")],["vs3bet",t("面对 3-bet","vs 3-bet")],["vs4bet",t("面对 4-bet","vs 4-bet")],["push",t("推或弃","Push/fold")],["pushcall",t("跟注全下","Call a shove")]];
+const RS = Object.assign({n:8, kind:"rfi", hero:"CO", vs:"UTG", S:10, depth:100}, store.get("gto-ranges", {}));
+const t2 = t;
+let chartsTried = false;                          // solved charts requested (loaded, or fell back)
 function validVs(){
   const P = G.positions(RS.n), hi = P.indexOf(RS.hero);
-  if (RS.kind === "vsopen") return P.filter((p,i) => i < hi && p !== "BB");
+  if (RS.kind === "vsopen" || RS.kind === "vs4bet") return P.filter((p,i) => i < hi && p !== "BB");
   if (RS.kind === "vs3bet") return P.filter((p,i) => i > hi);
   return [];
 }
 function validHero(){
   const P = G.positions(RS.n);
   if (RS.kind === "rfi" || RS.kind === "push") return P.filter(p => p !== "BB");
-  if (RS.kind === "vsopen") return P.slice(1);
+  if (RS.kind === "vsopen" || RS.kind === "vs4bet") return P.slice(1);
   if (RS.kind === "vs3bet") return P.filter(p => p !== "BB");
   if (RS.kind === "pushcall") return ["BB"];
   return P;
@@ -331,14 +344,17 @@ function drawRanges(){
   seg($("#r-kind"), KINDS, RS.kind, v => { RS.kind = v; drawRanges(); });
   seg($("#r-hero"), P.map(p => [p, p]), RS.hero, v => { RS.hero = v; drawRanges(); }, p => !validHero().includes(p));
   $("#r-vsbox").style.display = vs.length ? "" : "none";
-  $("#r-vslab").textContent = RS.kind === "vsopen" ? t("谁开的池","Who opened") : t("谁 3-bet 你","Who 3-bet you");
+  $("#r-vslab").textContent = RS.kind === "vsopen" ? t("谁开的池","Who opened") : RS.kind === "vs4bet" ? t("谁开的池（又 4-bet 你）","Who opened (and 4-bet you)") : t("谁 3-bet 你","Who 3-bet you");
   seg($("#r-vs"), vs.map(p => [p, p]), RS.vs, v => { RS.vs = v; drawRanges(); });
   const pushy = RS.kind === "push" || RS.kind === "pushcall";
+  if (!G.DEPTHS.includes(+RS.depth)) RS.depth = 100;
+  $("#r-depthbox").style.display = pushy ? "none" : "";
+  seg($("#r-depth"), DEPTHS, RS.depth, v => { RS.depth = +v; drawRanges(); });
   $("#r-stackbox").style.display = pushy ? "" : "none";
   $("#r-stackv").textContent = RS.S + "bb";
   const spot = RS.kind === "push" ? {kind:"push", hero:RS.hero, behind:P.length-1-P.indexOf(RS.hero), S:RS.S}
              : RS.kind === "pushcall" ? {kind:"pushcall", hero:"BB", S:RS.S}
-             : {kind:RS.kind, hero:RS.hero, vs:RS.vs};
+             : {kind:RS.kind, hero:RS.hero, vs:RS.vs, depth:+RS.depth};
   const DESC = {
     rfi: t("前面所有人都弃牌，你第一个入池。只有加注或弃牌（GTO 几乎从不平跟）。越靠后的位置后面要过的人越少，范围越宽。",
            "Everyone before you folded and you are first in. Raise or fold only (GTO almost never limps). The later the seat, the fewer players behind and the wider the range."),
@@ -346,6 +362,8 @@ function drawRanges(){
               "One player opened before you. 3-bet, call or fold. The big blind already has 1bb in and closes the action, so it defends widest; the small blind is out of position and mostly 3-bets or folds."),
     vs3bet: t("你开池后，后面有人 3-bet，所有人弃牌回到你。可以 4-bet、跟注或弃牌。",
               "You opened, a player behind 3-bet, and it folded back to you. 4-bet, call or fold."),
+    vs4bet: t("前面有人开池，你 3-bet，开池的人又 4-bet。可以全下（5-bet）、跟注或弃牌。灰色格子是你不会拿去 3-bet 的牌。",
+              "Someone opened, you 3-bet, and the opener 4-bet. Jam (5-bet), call or fold. Grey cells are hands you would not have 3-bet."),
     push: t("筹码少（≤15bb 左右）时，翻前只用全下或弃牌就接近最优。小盲对大盲用的是右边 Solver 实时解出的纳什均衡；其他位置是按后面人数缩放的近似纳什范围。",
             "With a short stack (about 15bb or less), shove-or-fold preflop is close to optimal. SB vs BB uses the Nash equilibrium solved live (see the Solver tab); other seats use approximate Nash ranges scaled by players behind."),
     pushcall: t("小盲全下，你在大盲决定跟不跟。这是单挑纳什均衡里大盲的跟注范围（实时求解）。",
@@ -355,23 +373,30 @@ function drawRanges(){
   const title = RS.kind === "pushcall" ? t(`BB 面对 SB 全下 · ${RS.S}bb`, `BB vs SB shove · ${RS.S}bb`) : G.spotTitle(spot);
   $("#r-title").innerHTML = title;
   if (pushy && !G.hasEquity()){ $("#r-grid").innerHTML = `<p class="note">${t("加载胜率表中…","Loading the equity table…")}</p>`; eqReady.then(drawRanges); return; }
+  if (!pushy && !G.hasCharts() && !chartsTried){ $("#r-grid").innerHTML = `<p class="note">${t("加载范围表中…","Loading the charts…")}</p>`; chReady.then(() => { chartsTried = true; drawRanges(); }); return; }
+  if (!pushy) $("#r-title").innerHTML = title + ` <span class="mono" style="color:var(--dim);font-size:.75em">· ${RS.depth}bb${G.hasCharts() ? "" : t(" · 手写近似表"," · hand-written fallback")}</span>`;
   const st = spotStrategy(spot);
-  if (!st){ $("#r-grid").innerHTML = `<p class="note">${t("这个组合没有范围表。","No chart for this combination.")}</p>`; return; }
+  if (!st){ $("#r-grid").innerHTML = `<p class="note">${RS.kind === "vs4bet" || RS.kind === "vs3bet"
+      ? t(`${RS.depth}bb 时这一步的加注已经等于全下，没有这个局面（全下后只剩跟注或弃牌）。`, `At ${RS.depth}bb this raise is already all-in, so the spot does not exist (after a jam it is only call or fold).`)
+      : t("这个组合没有范围表。","No chart for this combination.")}</p>`; $("#r-legend").innerHTML = ""; $("#r-bar").innerHTML = ""; return; }
   $("#r-grid").innerHTML = G.gridHTML(st.strat, {labels: st.labels, shove: st.shove});
   const L = legendHTML(st);
   $("#r-legend").innerHTML = L.html; $("#r-bar").innerHTML = L.bar;
   $("#r-grid").querySelectorAll(".gc").forEach(el => el.onmouseenter = () => {
     const h = el.dataset.h, f = st.strat(h);
-    $("#hover").innerHTML = `<div class="hh">${h}</div><div>${G.COMBOS(h)} ${t("种组合","combos")}</div>` +
-      `<div class="bigbar"><i style="width:${f.r*100}%;background:${st.shove?"var(--allin)":"var(--raise)"}"></i><i style="width:${f.c*100}%;background:var(--call)"></i></div>` +
-      `${st.labels.raise} ${pct(f.r,0)}` + (f.c ? ` · ${st.labels.call} ${pct(f.c,0)}` : "") + ` · ${st.labels.fold} ${pct(f.f,0)}`;
+    if (f.out){ $("#hover").innerHTML = `<div class="hh">${h}</div><div>${t("按 GTO 这手牌走不到这个局面（之前就弃掉了）","GTO never holds this hand here (it was folded earlier)")}</div>`; return; }
+    const reach = st.weight ? st.weight(h) : 1, a = st.shove ? 0 : (f.a || 0);
+    $("#hover").innerHTML = `<div class="hh">${h}</div><div>${G.COMBOS(h)} ${t("种组合","combos")}` +
+      (st.weight && reach < 0.995 ? t(`，其中约 ${pct(reach,0)} 会走到这里`, `; about ${pct(reach,0)} of them reach this spot`) : "") + `</div>` +
+      `<div class="bigbar"><i style="width:${(f.r-a)*100}%;background:${st.shove?"var(--allin)":"var(--raise)"}"></i><i style="width:${a*100}%;background:var(--allin)"></i><i style="width:${f.c*100}%;background:var(--call)"></i></div>` +
+      `${st.labels.raise} ${pct(f.r-a,0)}` + (a ? ` · ${st.labels.jam || t("全下","All-in")} ${pct(a,0)}` : "") + (f.c ? ` · ${st.labels.call} ${pct(f.c,0)}` : "") + ` · ${st.labels.fold} ${pct(f.f,0)}`;
   });
 }
 $("#r-stack").value = RS.S;
 $("#r-stack").oninput = e => { RS.S = +e.target.value; drawRanges(); };
 
 // ------------------------------------------------------------ drill view
-const DS = Object.assign({kinds:["rfi","vsopen","vs3bet"], n:8, pos:[]}, store.get("gto-drill-cfg", {}));
+const DS = Object.assign({kinds:["rfi","vsopen","vs3bet"], n:8, pos:[], depths:[100]}, store.get("gto-drill-cfg", {}));
 let REC = store.get("gto-drill-rec", {count:0, good:0, streak:0, best:0, byPos:{}, hist:[]});
 let Q = null;
 const rnd = a => a[Math.floor(Math.random()*a.length)];
@@ -383,6 +408,11 @@ function drawDrillCfg(){
     if (s.size) DS.kinds = [...s]; drawDrillCfg(); nextQuestion();
   });
   seg($("#d-n"), [[6,t("6 人桌","6-max")],[8,t("8 人桌","8-max")]], DS.n, v => { DS.n = +v; DS.pos = DS.pos.filter(p => G.positions(DS.n).includes(p)); drawDrillCfg(); nextQuestion(); });
+  DS.depths = (DS.depths || [100]).filter(d => G.DEPTHS.includes(+d)).map(Number); if (!DS.depths.length) DS.depths = [100];
+  multiSeg($("#d-depth"), DEPTHS, new Set(DS.depths.map(String)), v => {
+    const s = new Set(DS.depths); s.has(+v) ? s.delete(+v) : s.add(+v);
+    if (s.size) DS.depths = [...s]; drawDrillCfg(); nextQuestion();
+  });
   multiSeg($("#d-pos"), G.positions(DS.n).map(p=>[p,p]), new Set(DS.pos), v => {
     const s = new Set(DS.pos); s.has(v) ? s.delete(v) : s.add(v); DS.pos = [...s]; drawDrillCfg(); nextQuestion();
   });
@@ -408,6 +438,8 @@ function randomSpot(){
     if (kind === "rfi"){ hero = rnd(P.filter(p => p !== "BB")); spot = {kind, hero}; }
     else if (kind === "vsopen"){ hero = rnd(P.slice(1)); const opts = P.slice(0, P.indexOf(hero)).filter(p => p !== "BB"); if (!opts.length) continue; vs = rnd(opts); spot = {kind, hero, vs}; }
     else if (kind === "vs3bet"){ hero = rnd(P.filter(p => p !== "BB")); const opts = P.slice(P.indexOf(hero)+1); if (!opts.length) continue; vs = rnd(opts); spot = {kind, hero, vs}; }
+    else if (kind === "vs4bet"){ hero = rnd(P.slice(1)); const opts = P.slice(0, P.indexOf(hero)).filter(p => p !== "BB"); if (!opts.length) continue; vs = rnd(opts); spot = {kind, hero, vs}; }
+    if (["rfi","vsopen","vs3bet","vs4bet"].includes(kind)) spot.depth = rnd(DS.depths);
     else if (kind === "push"){ hero = rnd(P.filter(p => p !== "BB")); spot = {kind, hero, behind: P.length-1-P.indexOf(hero), S: 3 + Math.round(Math.random()*24)/2}; }
     else { hero = "BB"; spot = {kind, hero, S: 3 + Math.round(Math.random()*24)/2}; }
     if (DS.pos.length && !DS.pos.includes(hero)) continue;
@@ -420,6 +452,12 @@ function randomSpot(){
 // 65%: a hand that GTO plays at least sometimes, or a fold right next to one; else any hand
 function randomHand(st){
   const H = G.HANDS;
+  if (st.weight){                                   // only hands that actually reach this spot
+    const pool = H.filter(h => !st.strat(h).out);
+    let tot = pool.reduce((a,h)=>a+G.COMBOS(h)*st.weight(h),0), x = Math.random()*tot;
+    for (const h of pool){ x -= G.COMBOS(h)*st.weight(h); if (x <= 0) return h; }
+    if (pool.length) return pool[0];
+  }
   const interesting = H.filter((h,k) => {
     if (st.strat(h).f < 1) return true;
     const r = Math.floor(k/13), c = k%13;
@@ -443,7 +481,9 @@ function tableHTML(spot){
   const P = spot.kind === "pushcall" ? ["SB","BB"] : G.positions(DS.n);
   const n = P.length, hi = P.indexOf(spot.hero);
   const act = {}; let pot = 1.5;
-  const sz = (p) => p === "SB" ? 3 : 2.5;
+  const D = spot.depth || 100;
+  const sz = (p) => p === "SB" ? (D >= 100 ? 3 : 2.5) : (D >= 100 ? 2.5 : D >= 40 ? 2.2 : 2);
+  const cap = x => x >= 0.45 * D ? D : +x.toFixed(1);
   if (spot.kind === "rfi" || spot.kind === "push"){
     P.slice(0, hi).forEach(p => act[p] = ["F",t("弃牌","Fold")]);
   } else if (spot.kind === "vsopen"){
@@ -451,12 +491,17 @@ function tableHTML(spot){
     P.slice(0, hi).forEach((p,i) => act[p] = i === vi ? ["R",t(`加注 ${sz(p)}bb`,`Raise ${sz(p)}bb`)] : ["F",t("弃牌","Fold")]);
     pot += sz(spot.vs) - (spot.vs === "SB" ? 0.5 : 0);
   } else if (spot.kind === "vs3bet"){
-    const vi = P.indexOf(spot.vs), ip = !["SB","BB"].includes(spot.vs);
-    const three = ip ? 7.5 : 10;
-    P.forEach((p,i) => { if (i < hi) act[p] = ["F",t("弃牌","Fold")]; else if (i === hi) act[p] = ["R",t("加注 2.5bb","Raise 2.5bb")]; else if (i === vi) act[p] = ["R",`3-bet ${three}bb`]; else act[p] = ["F",t("弃牌","Fold")]; });
-    pot = 1.5 + 2.5 + three - (spot.vs === "SB" ? 0.5 : spot.vs === "BB" ? 1 : 0) - (spot.hero === "SB" ? 0.5 : 0);
+    const vi = P.indexOf(spot.vs), o = sz(spot.hero);
+    const three = cap((["SB","BB"].includes(spot.vs) && !(spot.vs === "BB" && spot.hero === "SB") ? 4 : 3) * o);
+    P.forEach((p,i) => { if (i < hi) act[p] = ["F",t("弃牌","Fold")]; else if (i === hi) act[p] = ["R",t(`加注 ${o}bb`,`Raise ${o}bb`)]; else if (i === vi) act[p] = ["R",`3-bet ${three}bb`]; else act[p] = ["F",t("弃牌","Fold")]; });
+    pot = 1.5 + o + three - (spot.vs === "SB" ? 0.5 : spot.vs === "BB" ? 1 : 0) - (spot.hero === "SB" ? 0.5 : spot.hero === "BB" ? 1 : 0);
+  } else if (spot.kind === "vs4bet"){
+    const vi = P.indexOf(spot.vs), o = sz(spot.vs);
+    const three = cap((["SB","BB"].includes(spot.hero) && !(spot.hero === "BB" && spot.vs === "SB") ? 4 : 3) * o), four = cap(2.2 * three);
+    P.forEach((p,i) => { if (i === vi) act[p] = ["R",`4-bet ${four}bb`]; else if (i === hi) act[p] = ["R",`3-bet ${three}bb`]; else if (i < hi) act[p] = ["F",t("弃牌","Fold")]; });
+    pot = 1.5 + four + three - (spot.vs === "SB" ? 0.5 : spot.vs === "BB" ? 1 : 0) - (spot.hero === "SB" ? 0.5 : spot.hero === "BB" ? 1 : 0);
   } else if (spot.kind === "pushcall"){ act.SB = ["A",t(`全下 ${spot.S}bb`,`All-in ${spot.S}bb`)]; pot = spot.S + 1; }
-  let h = `<div class="felt"></div><div class="pot">${t("底池","Pot")} ${+pot.toFixed(1)}bb${spot.S ? ` · ${t("有效","eff.")} ${spot.S}bb` : " · 100bb"}</div>`;
+  let h = `<div class="felt"></div><div class="pot">${t("底池","Pot")} ${+pot.toFixed(1)}bb · ${t("有效","eff.")} ${spot.S || D}bb</div>`;
   for (let k = 0; k < n; k++){
     const i = (hi + k) % n, a = Math.PI/2 + k * 2*Math.PI/n;
     const x = 50 + 40*Math.cos(a), y = 50 + 40*Math.sin(a), p = P[i], ac = act[p];
@@ -466,17 +511,19 @@ function tableHTML(spot){
   return h;
 }
 function nextQuestion(){
+  if (!G.hasCharts() && !chartsTried){ chReady.then(() => { chartsTried = true; nextQuestion(); }); return; }
   const spot = randomSpot(), st = spotStrategy(spot), hand = randomHand(st);
   Q = {spot, st, hand, cards: cardsFor(hand), answered: false};
-  $("#d-title").innerHTML = spot.kind === "pushcall" ? t(`BB 面对 SB 全下 · ${spot.S}bb`, `BB vs SB shove · ${spot.S}bb`) : G.spotTitle(spot);
+  $("#d-title").innerHTML = spot.kind === "pushcall" ? t(`BB 面对 SB 全下 · ${spot.S}bb`, `BB vs SB shove · ${spot.S}bb`)
+    : G.spotTitle(spot) + (spot.depth ? ` · ${spot.depth}bb` : "");
   const SUB = {rfi:t("前面都弃牌了。你怎么做？","Folded to you. What do you do?"), vsopen:t("有人开池，轮到你。","Someone opened; your turn."),
-    vs3bet:t("你开池后被 3-bet。","You opened and got 3-bet."), push:t("筹码不多，前面都弃牌了。全下还是弃牌？","Short stack, folded to you. Shove or fold?"),
+    vs3bet:t("你开池后被 3-bet。","You opened and got 3-bet."), vs4bet:t("你 3-bet 后被 4-bet。","You 3-bet and got 4-bet."), push:t("筹码不多，前面都弃牌了。全下还是弃牌？","Short stack, folded to you. Shove or fold?"),
     pushcall:t("跟注还是弃牌？","Call or fold?")};
   $("#d-sub").textContent = SUB[spot.kind];
   $("#d-table").innerHTML = tableHTML(spot);
   $("#d-cards").innerHTML = Q.cards.map(c => `<div class="pc ${"hd".includes(c[1])?"red":""}"><span class="r">${c[0]==="T"?"10":c[0]}</span><span class="s">${SUIT[c[1]]}</span></div>`).join("");
   const L = st.labels, btns = [["f", L.fold, "F"]];
-  if (spot.kind === "vsopen" || spot.kind === "vs3bet" || spot.kind === "pushcall") btns.push(["c", L.call, "C"]);
+  if (spot.kind === "vsopen" || spot.kind === "vs3bet" || spot.kind === "vs4bet" || spot.kind === "pushcall") btns.push(["c", L.call, "C"]);
   if (spot.kind !== "pushcall") btns.push(["r", L.raise, "R"]);
   $("#d-btns").innerHTML = btns.map(([k,t,key]) => `<button class="abtn ${k}" data-a="${k}">${t}<small>${key}</small></button>`).join("");
   $("#d-btns").querySelectorAll("button").forEach(b => b.onclick = () => answer(b.dataset.a));
@@ -496,7 +543,7 @@ function answer(a){
   REC.hist = REC.hist.slice(-40);
   store.set("gto-drill-rec", REC);
   $("#d-btns").querySelectorAll("button").forEach(b => { b.disabled = true; b.classList.toggle("pick", b.dataset.a === a); });
-  const parts = [[L.raise, f.r], [L.call, f.c], [L.fold, f.f]].filter(([,v]) => v > 0 || false).map(([t,v]) => `${t} ${pct(v,0)}`).join(" · ");
+  const parts = [[L.raise, f.r - (f.a || 0)], [L.jam || t("全下","All-in"), f.a || 0], [L.call, f.c], [L.fold, f.f]].filter(([,v]) => v > 0 || false).map(([t,v]) => `${t} ${pct(v,0)}`).join(" · ");
   $("#d-res").innerHTML = `<div class="verdict v-${g.code}">${g.text}</div>
     <div class="note">${t(`你选了 <b>${actName}</b>（GTO 频率 ${pct(g.p,0)}）。${Q.hand} 的 GTO 策略：${parts}`, `You chose <b>${actName}</b> (GTO frequency ${pct(g.p,0)}). GTO with ${Q.hand}: ${parts}`)}</div>
     <div style="margin-top:10px"><button class="btn gold" id="d-next">${t("下一题（空格）","Next (Space)")}</button></div>`;
